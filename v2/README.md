@@ -1,0 +1,148 @@
+# DataFlow v2 | Pipeline Workbench
+
+**Alpha 1 — local, reproducible data quality pipelines.** An AI-assisted portfolio project extending the original Streamlit data explorer into a reusable, testable data-processing engine. The original live demo remains on the repository's main branch.
+
+### Why
+
+An analyst often needs to clean the same kind of file every week. Manual spreadsheet operations are hard to reproduce, and an invalid record can quietly contaminate a downstream report. DataFlow expresses those steps as a versioned JSON data contract, records rejected data and why it failed, and provides a quality gate that can block downstream publication.
+
+## Architecture
+
+```mermaid
+flowchart LR
+    A[CSV / XLSX / SQLite] --> B[Bounded source adapter]
+    C[JSON data contract] --> D[Deterministic transformations]
+    B --> D
+    D --> E[Contract validation]
+    E --> F[Clean records]
+    E --> G[Quarantine and warnings]
+    D --> H[Dropped duplicates]
+    F --> I[Quality gate and artifact store]
+    G --> I
+    H --> I
+    I --> J[SQLite run history]
+    I --> K[Offline HTML + manifest]
+    J --> L[Compare / verify]
+    K --> L
+```
+
+| Module | Responsibility |
+|---|---|
+| `flow/config.py` | Pydantic models, typed rules and versioned configuration |
+| `flow/source.py` | CSV/XLSX/SQLite adapters, source lineage and input limits |
+| `flow/engine.py` | Ordered transforms, deterministic validation, quarantine and gate |
+| `flow/store.py` | Atomic artifact publication, local history, checksums and comparisons |
+| `flow/__main__.py` | CLI commands and exit codes |
+
+No paid API, cloud account or network connection is required after installation.
+
+## Run locally
+
+Python 3.12. From the repository root on the v2 branch:
+
+```sh
+cd v2
+python -m venv .venv
+# macOS/Linux: source .venv/bin/activate
+# Windows PowerShell: .venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+python -m flow validate --pipeline examples/sales_pipeline.json
+python -m flow run --pipeline examples/sales_pipeline.json --source examples/sales_dirty.csv
+python -m flow history
+python -m flow verify RUN_ID
+python -m flow compare BEFORE_RUN_ID AFTER_RUN_ID
+python -m unittest discover -s tests -v
+```
+
+Replace the run ID placeholders with IDs from history. The optional global `--workspace PATH` flag goes before the subcommand (default: `workspace`). Open the printed `report_html` path in a browser. The [example HTML report](examples/example_report.html) is generated from the supplied synthetic dataset; download and open it locally.
+
+### Demonstration output
+
+The bundled sales contract has 13 source records. An exact duplicate is removed. A negative amount and an invalid calendar date are quarantined. Two unknown regions raise warnings without rejection. The permissive sample gate passes.
+
+| Metric | Expected |
+|---|---:|
+| Input | 13 |
+| Clean | 10 |
+| Quarantined | 2 |
+| Duplicate records removed | 1 |
+| Warning records | 2 |
+
+Invariant: **input = clean + quarantine + dropped**. Source-record IDs are one-based data-record ordinals, not file-line numbers. Exact duplicate removal keeps the first occurrence; key uniqueness instead flags every conflicting nonblank key in the post-transform dataset.
+
+## Configure a data contract
+
+```json
+{
+  "version": 1,
+  "name": "inventory",
+  "source": {"kind": "csv"},
+  "transforms": [{"op": "trim", "columns": ["sku", "quantity"]}],
+  "rules": [
+    {"id": "sku-required", "kind": "required", "columns": ["sku"]},
+    {"id": "sku-unique", "kind": "unique", "columns": ["sku"]},
+    {"id": "quantity-int", "kind": "type", "column": "quantity", "data_type": "integer"},
+    {"id": "quantity-range", "kind": "range", "column": "quantity", "minimum": "0"}
+  ],
+  "gate": {"max_rejected_fraction": "0", "min_clean_rows": 1}
+}
+```
+
+| Transform | Behavior |
+|---|---|
+| trim | Remove surrounding whitespace |
+| case | Lowercase or uppercase |
+| rename | Rename columns; collision fails |
+| fill | Replace blank values with configured text |
+| deduplicate | Keep first row for exact selected-column tuple |
+
+| Validation | Behavior |
+|---|---|
+| required | Reject blank selected fields |
+| type | Integer, finite decimal or strict ISO calendar date |
+| range | Decimal inclusive minimum/maximum |
+| allowed | Exact membership in a configured list |
+| unique | Reject all duplicate nonblank composite keys |
+
+Rules default to error; set `"severity":"warning"` to record without rejecting. Except required, rules skip blank values, so combine required with type/range when blanks are not permitted. No executable expressions or arbitrary SQL. All transformations operate on text values; validation does not coerce them into database types. A gate uses rejected / evaluated records after duplicate removal, with zero evaluated records treated as zero rejected fraction; minimum clean row count independently applies.
+
+### Sources
+
+- CSV: UTF-8, optional BOM, strict record shape.
+- XLSX: first sheet or explicit `{"kind":"xlsx","sheet":"Sales"}`. Formula cells are rejected rather than evaluated. Export values-only workbooks.
+- SQLite: `{"kind":"sqlite","table":"sales"}`. Ordinary table with declared non-null primary key, read-only transaction, ordered by its key. No views, virtual tables or SQL expressions. Input fingerprint hashes logical ordered records and headers, not the original file bytes.
+
+Limits: 10 MiB CSV/XLSX, 50 MiB XLSX uncompressed, 100 MiB SQLite including WAL, 50,000 data records, 100 columns, one million cells, 16,384 characters per cell, 20 MiB decoded cell text. No guarantee against every malicious file: this alpha is intended for trusted local inputs, not public file uploads.
+
+### Run artifacts
+
+All files are written under `workspace/runs/RUN_ID/`.
+
+| File | Purpose |
+|---|---|
+| clean.csv | Valid records and source lineage |
+| quarantine.csv | Invalid records, failing rule IDs and lineage |
+| dropped.jsonl | Duplicate records and transform step |
+| warnings.jsonl | Source record and advisory rule IDs |
+| report.json / report.html | Summary and offline human-readable report |
+| pipeline.json | Validated configuration snapshot |
+| manifest.json | SHA-256 hashes of artifacts, configuration and logical source |
+
+History is indexed in local SQLite. The verify command checks manifest and artifact hashes against the catalog. This detects accidental corruption; it is not a signed or tamper-proof audit log. A process crash between directory publication and history insertion may leave an orphan folder. Compare checks both runs first and flags configuration changes; a changed ruleset makes quality deltas less directly comparable.
+
+**Privacy:** runs are local and contain raw data. Do not commit your workspace or upload private datasets to the portfolio. Raw CSV is for machine consumption: spreadsheet applications can interpret formula-like values. Use the escaped HTML summary for safe review; sanitize untrusted data before importing into spreadsheets. The engine does not upload or automatically publish files. A failed gate still writes review artifacts.
+
+### CLI exit codes
+
+| Exit | Meaning |
+|---|---|
+| 0 | Success / gate passed |
+| 1 | File, storage or execution error |
+| 2 | Invalid pipeline or command arguments |
+| 3 | Pipeline completed but quality gate failed |
+
+## Verification and roadmap
+
+28 automated tests cover parsing, transformations, data contracts, gates, SQLite read-only input, artifact integrity and CLI behavior. GitHub Actions executes them and a sample smoke test with manifest validation. Check the branch CI run before relying on a change.
+
+Next milestones: transactional destination loading with idempotency; scheduled runs and retries; browser workbench on top of this engine. This alpha is a local single-process pipeline, not a distributed ETL platform or production service.

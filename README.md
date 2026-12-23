@@ -4,6 +4,10 @@ A portfolio project for inspecting, validating, visualizing, and cleaning tabula
 
 **[Launch the live DataFlow demo](https://dataflow-8vegbzynsmcexdzukkvqr4.streamlit.app)** · Uses synthetic sample data by default.
 
+## In development: v2 Pipeline Workbench
+
+The separate [v2 alpha](v2/README.md) adds a local declarative ETL engine, typed contracts, quarantine, quality gates, run history, integrity checks and offline reports. The original live Streamlit demo below remains available.
+
 ## Workflow
 
 1. Select the built-in synthetic sales dataset or upload CSV/XLSX (first sheet).

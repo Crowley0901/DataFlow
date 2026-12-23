@@ -1,0 +1,41 @@
+name: DataFlow v2 — pipeline tests
+on:
+  push:
+    paths:
+      - 'v2/**'
+      - '.github/workflows/pipeline-v2.yml'
+  pull_request:
+    paths:
+      - 'v2/**'
+      - '.github/workflows/pipeline-v2.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: v2
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: v2/requirements.txt
+      - run: python -m pip install -r requirements.txt
+      - run: python -m unittest discover -s tests -v
+      - name: Run and verify sample pipeline
+        run: |
+          python -m flow validate --pipeline examples/sales_pipeline.json
+          python -m flow run --pipeline examples/sales_pipeline.json --source examples/sales_dirty.csv > result.json
+          python -c 'import json; d=json.load(open("result.json")); assert d["gate_passed"] and d["clean_rows"]==10 and d["rejected_rows"]==2 and d["dropped_rows"]==1'
+          python -m flow verify "$(python -c 'import json; print(json.load(open("result.json"))["run_id"])')"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sample-pipeline-report
+          path: |
+            v2/workspace/runs/*/report.html
+            v2/workspace/runs/*/report.json
+            v2/workspace/runs/*/manifest.json

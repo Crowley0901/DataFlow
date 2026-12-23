@@ -1,0 +1,14 @@
+order_id,customer_id,region,amount,order_date,status
+S100,C01, Central ,29.90,2026-11-01,PAID
+S101,C02,NORTH,18.25,2026-11-01,paid
+S102,C03,south,120.00,2026-11-02,pending
+S102,C03,south,120.00,2026-11-02,pending
+S103,C03,north,-5.00,2026-11-03,paid
+S104,C04,central,52.50,2026-11-31,paid
+S105,C05,,12.00,2026-11-04,paid
+S106,C06,Central,47.00,2026-11-04,cancelled
+S107,C07,south,6.20,2026-11-05,paid
+S108,C08,north,75.00,2026-11-05,PENDING
+S109,C09,central,19.00,2026-11-06,paid
+S110,C10,central,23.40,2026-11-06,paid
+S111,C11,west,90.00,2026-11-07,paid
