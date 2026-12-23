@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "name": "sales-data-contract",
+  "source": {"kind": "csv"},
+  "transforms": [
+    {"op": "trim", "columns": ["order_id", "customer_id", "region", "amount", "order_date", "status"]},
+    {"op": "case", "columns": ["region", "status"], "style": "lower"},
+    {"op": "fill", "column": "region", "value": "unknown"},
+    {"op": "deduplicate", "columns": ["order_id","customer_id","amount","order_date","region","status"]}
+  ],
+  "rules": [
+    {"id": "order-required", "kind": "required", "columns": ["order_id", "customer_id", "amount", "order_date", "status"]},
+    {"id": "order-unique", "kind": "unique", "columns": ["order_id"]},
+    {"id": "amount-decimal", "kind": "type", "column": "amount", "data_type": "decimal"},
+    {"id": "amount-range", "kind": "range", "column": "amount", "minimum": "0.01", "maximum": "100000"},
+    {"id": "date-valid", "kind": "type", "column": "order_date", "data_type": "date_iso"},
+    {"id": "status-allowed", "kind": "allowed", "column": "status", "values": ["paid","pending","cancelled"]},
+    {"id": "region-known", "kind": "allowed", "column": "region", "values": ["central","north","south"], "severity": "warning"}
+  ],
+  "gate": {"max_rejected_fraction": "0.25", "min_clean_rows": 5}
+}
