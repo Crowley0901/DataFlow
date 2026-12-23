@@ -148,7 +148,7 @@ python -m flow publish RUN_ID --destination destination.sqlite3 --target sales
 - A new source fingerprint appends a new snapshot, even if some business keys overlap. Do not mistake snapshot history for a reconciled inventory.
 - Existing unrelated databases are refused; use a dedicated destination outside the run workspace. A failed first initialization can leave an empty file; inspect it and choose a new filename. This alpha is local/trusted-input only; checksums are not signatures, and simultaneous modification of local artifact files is unsupported.
 
-[Alpha 1 CI](https://github.com/Crowley0901/DataFlow/actions/runs/51396573963) verified 28 tests and the sample pipeline. Alpha 2 passed 37 tests locally; hosted CI pending.
+[Alpha 1 CI](https://github.com/Crowley0901/DataFlow/actions/runs/51396573963) verified 28 tests and the sample pipeline. [Alpha 2 CI](https://github.com/Crowley0901/DataFlow/actions/runs/51399184461) passed 37 tests plus sample publication and replay checks.
 
 ### CLI exit codes
 
