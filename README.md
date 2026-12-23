@@ -1,6 +1,6 @@
 # DataFlow | Data Quality Studio
 
-A portfolio project for inspecting, validating, visualizing, and cleaning tabular data without a complex ETL setup. Designed as an accessible analyst workflow, inspired by practical data-automation problems. Built with AI assistance and intended for hands-on review and learning.
+A portfolio project for inspecting, validating, visualizing, and cleaning tabular data without a complex ETL setup. Designed as an accessible analyst workflow, inspired by practical data-automation problems. Designed for reproducible data workflows.
 
 **[Launch the live DataFlow demo](https://dataflow-8vegbzynsmcexdzukkvqr4.streamlit.app)** · Uses synthetic sample data by default.
 
