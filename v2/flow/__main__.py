@@ -10,6 +10,7 @@ from .config import Pipeline
 from .engine import run
 from .source import DataError,load_source
 from .store import Store
+from .destination import publish
 
 def parser():
     root=argparse.ArgumentParser(prog="python -m flow",description=__doc__)
@@ -28,6 +29,10 @@ def parser():
     compare=sub.add_parser("compare",help="Compare two verified runs of the same pipeline.")
     compare.add_argument("before")
     compare.add_argument("after")
+    destination=sub.add_parser("publish",help="Publish a verified passing run into a dedicated SQLite database.")
+    destination.add_argument("run_id")
+    destination.add_argument("--destination",required=True)
+    destination.add_argument("--target",required=True)
     return root
 
 def load_pipeline(path):
@@ -62,6 +67,8 @@ def main(argv=None):
             emit(store.verify(args.run_id))
         elif args.command=="compare":
             emit(store.compare(args.before,args.after))
+        elif args.command=="publish":
+            emit(publish(store,args.run_id,args.destination,args.target))
         return 0
     except ValidationError as exc:
         # Print validation location/messages, not arbitrary source cell data.

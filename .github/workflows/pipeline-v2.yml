@@ -32,6 +32,9 @@ jobs:
           python -m flow run --pipeline examples/sales_pipeline.json --source examples/sales_dirty.csv > result.json
           python -c 'import json; d=json.load(open("result.json")); assert d["gate_passed"] and d["clean_rows"]==10 and d["rejected_rows"]==2 and d["dropped_rows"]==1'
           python -m flow verify "$(python -c 'import json; print(json.load(open("result.json"))["run_id"])')"
+          python -m flow publish "$(python -c 'import json; print(json.load(open("result.json"))["run_id"])')" --destination destination.sqlite3 --target sales
+          python -m flow publish "$(python -c 'import json; print(json.load(open("result.json"))["run_id"])')" --destination destination.sqlite3 --target sales > replay.json
+          python -c 'import json, sqlite3; assert json.load(open("replay.json"))["replayed"]; assert sqlite3.connect("destination.sqlite3").execute("select count(*) from df_sales").fetchone()[0]==10' 
       - uses: actions/upload-artifact@v4
         with:
           name: sample-pipeline-report

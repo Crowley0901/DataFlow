@@ -1,6 +1,6 @@
 # DataFlow v2 | Pipeline Workbench
 
-**Alpha 1 — local, reproducible data quality pipelines.** An AI-assisted portfolio project extending the original Streamlit data explorer into a reusable, testable data-processing engine. The original live demo remains on the repository's main branch.
+**Alpha 2 — local, reproducible data quality pipelines and transactional destination.** An AI-assisted portfolio project extending the original Streamlit data explorer into a reusable, testable data-processing engine. The original live demo remains on the repository's main branch.
 
 ### Why
 
@@ -33,6 +33,7 @@ flowchart LR
 | `flow/engine.py` | Ordered transforms, deterministic validation, quarantine and gate |
 | `flow/store.py` | Atomic artifact publication, local history, checksums and comparisons |
 | `flow/__main__.py` | CLI commands and exit codes |
+| `flow/destination.py` | Verified, quality-gated publication to dedicated SQLite destinations |
 
 No paid API, cloud account or network connection is required after installation.
 
@@ -130,7 +131,24 @@ All files are written under `workspace/runs/RUN_ID/`.
 
 History is indexed in local SQLite. The verify command checks manifest and artifact hashes against the catalog. This detects accidental corruption; it is not a signed or tamper-proof audit log. A process crash between directory publication and history insertion may leave an orphan folder. Compare checks both runs first and flags configuration changes; a changed ruleset makes quality deltas less directly comparable.
 
-**Privacy:** runs are local and contain raw data. Do not commit your workspace or upload private datasets to the portfolio. Raw CSV is for machine consumption: spreadsheet applications can interpret formula-like values. Use the escaped HTML summary for safe review; sanitize untrusted data before importing into spreadsheets. The engine does not upload or automatically publish files. A failed gate still writes review artifacts.
+**Privacy:** runs are local and contain raw data. Do not commit your workspace or upload private datasets to the portfolio. Raw CSV is for machine consumption: spreadsheet applications can interpret formula-like values. Use the escaped HTML summary for safe review; sanitize untrusted data before importing into spreadsheets. The engine does not upload or automatically publish files; the alpha 2 publish command is an explicit local action. A failed gate still writes review artifacts.
+
+### Transactional destination (alpha 2)
+
+After a passing run, explicitly publish the clean artifact to a dedicated local database. This is an append-only snapshot destination, not a business-key upsert or replacement.
+
+```sh
+python -m flow publish RUN_ID --destination destination.sqlite3 --target sales
+```
+
+- The command verifies artifacts against the run catalog and refuses a failed gate.
+- Creates managed table `df_sales`; all data columns are text, with source-record and run-ID lineage. A schema change requires a new target.
+- The rows and publication catalog are committed in a single SQLite transaction; failure rolls back both.
+- The same logical source and configuration, targeting the same table with the same clean artifact checksum, replay the original publication instead of appending duplicates. A different output for the same fingerprint is refused.
+- A new source fingerprint appends a new snapshot, even if some business keys overlap. Do not mistake snapshot history for a reconciled inventory.
+- Existing unrelated databases are refused; use a dedicated destination outside the run workspace. A failed first initialization can leave an empty file; inspect it and choose a new filename. This alpha is local/trusted-input only; checksums are not signatures, and simultaneous modification of local artifact files is unsupported.
+
+[Alpha 1 CI](https://github.com/Crowley0901/DataFlow/actions/runs/51396573963) verified 28 tests and the sample pipeline. Alpha 2 passed 37 tests locally; hosted CI pending.
 
 ### CLI exit codes
 
@@ -143,6 +161,6 @@ History is indexed in local SQLite. The verify command checks manifest and artif
 
 ## Verification and roadmap
 
-28 automated tests cover parsing, transformations, data contracts, gates, SQLite read-only input, artifact integrity and CLI behavior. GitHub Actions executes them and a sample smoke test with manifest validation. Check the branch CI run before relying on a change.
+37 automated tests cover parsing, transformations, data contracts, gates, SQLite read-only input, artifact integrity and CLI behavior. GitHub Actions executes them and a sample smoke test with manifest validation. Check the branch CI run before relying on a change.
 
-Next milestones: transactional destination loading with idempotency; scheduled runs and retries; browser workbench on top of this engine. This alpha is a local single-process pipeline, not a distributed ETL platform or production service.
+Next milestones: scheduled runs and retries; browser workbench on top of this engine; schema migration and configurable destination merge policies. This alpha is a local single-process pipeline, not a distributed ETL platform or production service.
