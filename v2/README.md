@@ -1,6 +1,6 @@
 # DataFlow v2 | Pipeline Workbench
 
-**Alpha 2 — local, reproducible data quality pipelines and transactional destination.** An AI-assisted portfolio project extending the original Streamlit data explorer into a reusable, testable data-processing engine. The original live demo remains on the repository's main branch.
+**Alpha 2 — local, reproducible data quality pipelines and transactional destination.** A portfolio project extending the original Streamlit data explorer into a reusable, testable data-processing engine. The original live demo remains on the repository's main branch.
 
 ### Why
 
