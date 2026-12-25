@@ -6,11 +6,11 @@ import sys
 from pathlib import Path
 
 from pydantic import ValidationError
-from .config import Pipeline
 from .engine import run
 from .source import DataError,load_source
 from .store import Store
 from .destination import publish
+from .schedule import Scheduler,load_pipeline,timestamp
 
 def parser():
     root=argparse.ArgumentParser(prog="python -m flow",description=__doc__)
@@ -33,13 +33,31 @@ def parser():
     destination.add_argument("run_id")
     destination.add_argument("--destination",required=True)
     destination.add_argument("--target",required=True)
+    add=sub.add_parser("schedule-add",help="Register a named local interval schedule.")
+    add.add_argument("name")
+    add.add_argument("--pipeline",required=True)
+    add.add_argument("--source",required=True)
+    add.add_argument("--every-minutes",required=True,type=int)
+    add.add_argument("--first-due",required=True,help="ISO-8601 timestamp with timezone.")
+    add.add_argument("--max-attempts",type=int,default=3)
+    add.add_argument("--retry-minutes",type=int,default=5)
+    sub.add_parser("schedule-list",help="List schedules and active claims.")
+    due=sub.add_parser("run-due",help="Execute currently due local schedules once, then exit.")
+    due.add_argument("--limit",type=int,default=20)
+    hist=sub.add_parser("schedule-history",help="List attempts for a schedule.")
+    hist.add_argument("name")
+    hist.add_argument("--limit",type=int,default=50)
+    for command in ("schedule-pause","schedule-resume"):
+        sub.add_parser(command,help="Change schedule enabled state.").add_argument("name")
+    abandon=sub.add_parser("schedule-abandon",help="Recover a running claim after confirming its worker stopped.")
+    abandon.add_argument("name")
+    abandon.add_argument("due")
+    abandon.add_argument("--reason",required=True)
+    abandon.add_argument("--worker-stopped",required=True,action="store_true")
+    drift=sub.add_parser("schedule-drift",help="Compare a completed slot against its preceding passing baseline.")
+    drift.add_argument("name")
+    drift.add_argument("due")
     return root
-
-def load_pipeline(path):
-    p=Path(path)
-    if p.stat().st_size>256*1024:
-        raise DataError("Pipeline configuration exceeds 256 KiB.")
-    return Pipeline.model_validate_json(p.read_text(encoding="utf-8"))
 
 def emit(value):
     print(json.dumps(value,indent=2,ensure_ascii=False))
@@ -61,6 +79,28 @@ def main(argv=None):
                   "report_html":str(Path(saved["path"])/"report.html")})
             return 0 if result.report["gate_passed"] else 3
         store=Store(args.workspace)
+        if args.command.startswith("schedule-") or args.command=="run-due":
+            scheduler=Scheduler(store)
+            if args.command=="schedule-add":
+                emit(scheduler.add(args.name,args.pipeline,args.source,args.every_minutes,timestamp(args.first_due),args.max_attempts,args.retry_minutes))
+            elif args.command=="schedule-list":
+                emit(scheduler.list())
+            elif args.command=="run-due":
+                outcomes=scheduler.run_due(args.limit)
+                emit(outcomes)
+                if any(x["status"] in ("retry_wait","failed") for x in outcomes):
+                    return 1
+                if any(x["status"]=="gate_failed" for x in outcomes):
+                    return 3
+            elif args.command=="schedule-history":
+                emit(scheduler.history(args.name,args.limit))
+            elif args.command=="schedule-pause" or args.command=="schedule-resume":
+                emit(scheduler.set_enabled(args.name,args.command=="schedule-resume"))
+            elif args.command=="schedule-abandon":
+                emit(scheduler.abandon(args.name,timestamp(args.due),args.reason))
+            elif args.command=="schedule-drift":
+                emit(scheduler.drift(args.name,timestamp(args.due)))
+            return 0
         if args.command=="history":
             emit(store.history(args.name,args.limit))
         elif args.command=="verify":

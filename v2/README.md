@@ -1,6 +1,6 @@
 # DataFlow v2 | Pipeline Workbench
 
-**Alpha 2 — local, reproducible data quality pipelines and transactional destination.** A portfolio project extending the original Streamlit data explorer into a reusable, testable data-processing engine. The original live demo remains on the repository's main branch.
+**Alpha 3 — local data pipelines, transactional destination and durable interval scheduling.** A portfolio project extending the original Streamlit data explorer into a reusable, testable data-processing engine. The original live demo remains on the repository's main branch.
 
 ### Why
 
@@ -34,6 +34,7 @@ flowchart LR
 | `flow/store.py` | Atomic artifact publication, local history, checksums and comparisons |
 | `flow/__main__.py` | CLI commands and exit codes |
 | `flow/destination.py` | Verified, quality-gated publication to dedicated SQLite destinations |
+| `flow/schedule.py` | Durable interval schedules, atomic claims, bounded retries and attempt history |
 
 No paid API, cloud account or network connection is required after installation.
 
@@ -150,17 +151,39 @@ python -m flow publish RUN_ID --destination destination.sqlite3 --target sales
 
 [Alpha 1 CI](https://github.com/Crowley0901/DataFlow/actions/runs/51396573963) verified 28 tests and the sample pipeline. [Alpha 2 CI](https://github.com/Crowley0901/DataFlow/actions/runs/51399184461) passed 37 tests plus sample publication and replay checks.
 
+### Scheduled runs and drift (alpha 3)
+
+Register a named schedule with an explicit time zone and absolute source paths (relative inputs are resolved when registered). The command validates the contract when registering; the input file can arrive later.
+
+```sh
+python -m flow schedule-add daily-sales --pipeline examples/sales_pipeline.json --source examples/sales_dirty.csv --every-minutes 1440 --first-due 2026-12-24T08:00:00-06:00 --max-attempts 3 --retry-minutes 5
+python -m flow schedule-list
+python -m flow run-due
+python -m flow schedule-history daily-sales
+python -m flow schedule-drift daily-sales OCCURRENCE_UTC
+python -m flow schedule-pause daily-sales
+python -m flow schedule-resume daily-sales
+```
+
+Replace `OCCURRENCE_UTC` with the `due` value shown in schedule history. The executable is a **one-shot local worker**: call `run-due` manually or configure your own operating system task scheduler to invoke it periodically. No background service, cloud scheduler or automatic destination publication is installed.
+
+- Schedules use fixed UTC intervals (not local-calendar recurrence or daylight-saving rules). When polling late, the newest due occurrence is claimed and older missed occurrences are counted as coalesced. A schedule has at most one active claim, even when multiple workers poll the same SQLite workspace.
+- Input or configuration errors before artifact publication are retried after the configured delay, up to five attempts. A failed quality gate records its artifacts and is not retried. A paused schedule does not claim additional work; an in-flight attempt can finish.
+- The run catalog and successful attempt completion commit in the same database transaction. A storage failure or interrupted process may leave a running claim; it is never silently re-executed. After verifying the worker is stopped, explicitly mark that occurrence abandoned with `python -m flow schedule-abandon daily-sales OCCURRENCE_UTC --worker-stopped --reason "worker stopped"`. A stale worker cannot commit its run after abandonment.
+- Attempts are recorded with timestamps, retry state and a bounded error class, not raw data. `schedule-drift` verifies both run manifests and compares the selected run against the preceding passing run of the same schedule; configuration and source changes are flagged. A first occurrence has no baseline.
+- Scheduling observes the current configuration and source file contents at execution time, not immutable copies at registration. Snapshotting files during external writes and distributed execution are outside this local alpha.
+
 ### CLI exit codes
 
 | Exit | Meaning |
 |---|---|
 | 0 | Success / gate passed |
-| 1 | File, storage or execution error |
+| 1 | File, storage or execution error; due attempt failed or is waiting to retry |
 | 2 | Invalid pipeline or command arguments |
 | 3 | Pipeline completed but quality gate failed |
 
 ## Verification and roadmap
 
-37 automated tests cover parsing, transformations, data contracts, gates, SQLite read-only input, artifact integrity and CLI behavior. GitHub Actions executes them and a sample smoke test with manifest validation. Check the branch CI run before relying on a change.
+50 automated tests (37 existing + 13 scheduler tests) pass locally, covering parsing, transformations, contracts, gates, publication, scheduling, concurrent claims, replay, retries, transactional recovery and CLI behavior. GitHub Actions executes them and a sample smoke test with manifest validation. Check the branch CI run before relying on a change.
 
-Next milestones: scheduled runs and retries; browser workbench on top of this engine; schema migration and configurable destination merge policies. This alpha is a local single-process pipeline, not a distributed ETL platform or production service.
+Next milestones: browser workbench on top of this engine; configurable destination merge policies; schedule editing/versioning and richer audit export. This alpha is a local single-process pipeline, not a distributed ETL platform or production service.

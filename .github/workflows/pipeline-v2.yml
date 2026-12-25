@@ -35,6 +35,13 @@ jobs:
           python -m flow publish "$(python -c 'import json; print(json.load(open("result.json"))["run_id"])')" --destination destination.sqlite3 --target sales
           python -m flow publish "$(python -c 'import json; print(json.load(open("result.json"))["run_id"])')" --destination destination.sqlite3 --target sales > replay.json
           python -c 'import json, sqlite3; assert json.load(open("replay.json"))["replayed"]; assert sqlite3.connect("destination.sqlite3").execute("select count(*) from df_sales").fetchone()[0]==10' 
+      - name: Exercise recurring schedule and run history
+        run: |
+          python -m flow schedule-add sample --pipeline examples/sales_pipeline.json --source examples/sales_dirty.csv --every-minutes 1440 --first-due 2000-01-01T00:00:00Z
+          python -m flow run-due > scheduled.json
+          python -m flow run-due > scheduled-replay.json
+          python -m flow schedule-history sample > scheduled-history.json
+          python -c 'import json; assert json.load(open("scheduled.json"))[0]["status"]=="passed"; assert json.load(open("scheduled-replay.json"))==[]; assert json.load(open("scheduled-history.json"))[0]["attempt_status"]=="passed"'
       - uses: actions/upload-artifact@v4
         with:
           name: sample-pipeline-report

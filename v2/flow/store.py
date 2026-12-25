@@ -116,7 +116,7 @@ class Store:
         finally:
             conn.close()
 
-    def save(self,pipeline:Pipeline,data:Dataset,result:Result):
+    def save(self,pipeline:Pipeline,data:Dataset,result:Result,*,on_save=None):
         ident=uuid.uuid4().hex
         created=datetime.now(timezone.utc).isoformat(timespec="milliseconds")
         destination=self.runs/ident
@@ -145,6 +145,9 @@ class Store:
                 conn.execute("INSERT INTO runs VALUES(?,?,?,?,?,?,?,?,?,?,?)",
                   (ident,pipeline.name,created,data.digest,hashes["pipeline.json"],hash_file(destination/"manifest.json"),
                    int(r["gate_passed"]),r["input_rows"],r["clean_rows"],r["rejected_rows"],r["dropped_rows"]))
+                # Optional scheduler bookkeeping shares the same transaction as the run.
+                if on_save is not None:
+                    on_save(conn,ident)
                 conn.commit()
                 committed=True
             finally:
