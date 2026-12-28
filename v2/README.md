@@ -1,6 +1,6 @@
 # DataFlow v2 | Pipeline Workbench
 
-**Alpha 3 — local data pipelines, transactional destination and durable interval scheduling.** A portfolio project extending the original Streamlit data explorer into a reusable, testable data-processing engine. The original live demo remains on the repository's main branch.
+**Alpha 4 — local browser workbench, transactional destination and durable interval scheduling.** A portfolio project extending the original Streamlit data explorer into a reusable, testable data-processing engine. The original live demo remains on the repository's main branch.
 
 ### Why
 
@@ -71,6 +71,19 @@ The bundled sales contract has 13 source records. An exact duplicate is removed.
 | Warning records | 2 |
 
 Invariant: **input = clean + quarantine + dropped**. Source-record IDs are one-based data-record ordinals, not file-line numbers. Exact duplicate removal keeps the first occurrence; key uniqueness instead flags every conflicting nonblank key in the post-transform dataset.
+
+## Local browser workbench (alpha 4)
+
+```sh
+python -m pip install -r requirements-ui.txt
+python -m flow.web
+```
+
+Open http://127.0.0.1:8765. The workspace opens with the bundled fictional CSV and contract. Edit the JSON, validate its schema, select a matching file and run the pipeline. The result displays gate status, record disposition, per-rule failure counts and transformation trace. Run history supports verified artifact review and side-by-side metric deltas between two runs of the same pipeline (including a warning when the contract changes). The schedule overview shows current state without exposing full filesystem paths; creating/editing schedules, executing due slots and publishing clean snapshots remain explicit CLI operations.
+
+Set `DF_INPUT_ROOT` to a dedicated directory containing trusted local data files, and `DF_WORKSPACE` to the desired history/artifact directory. Only regular CSV, XLSX and SQLite files directly inside the input directory are selectable; symlinks, traversal and mismatched file types are refused. No arbitrary upload or file-view endpoint is offered. Keep your data and workspace private.
+
+The launcher binds to loopback only, checks host/origin and requires a custom header for mutations. It is not authenticated or intended for a shared/public network. Do not expose the server externally or grant other users access to the local workspace. Concurrent local filesystem modification is outside this trusted-input model.
 
 ## Configure a data contract
 
@@ -184,6 +197,8 @@ Replace `OCCURRENCE_UTC` with the `due` value shown in schedule history. The exe
 
 ## Verification and roadmap
 
-50 automated tests (37 existing + 13 scheduler tests) pass locally, covering parsing, transformations, contracts, gates, publication, scheduling, concurrent claims, replay, retries, transactional recovery and CLI behavior. GitHub Actions executes them and a sample smoke test with manifest validation. Check the branch CI run before relying on a change.
+50 automated engine tests (37 existing + 13 scheduler tests) pass locally, covering parsing, transformations, contracts, gates, publication, scheduling, concurrent claims, replay, retries, transactional recovery and CLI behavior. GitHub Actions executes them and a sample smoke test with manifest validation. Check the branch CI run before relying on a change.
 
-Next milestones: browser workbench on top of this engine; configurable destination merge policies; schedule editing/versioning and richer audit export. This alpha is a local single-process pipeline, not a distributed ETL platform or production service.
+Alpha 4 adds 9 passing local workbench API/security integration tests. The browser workflow checks desktop execution, verified history, comparison and mobile layout. Hosted browser verification is pending.
+
+Next milestones: typed visual rule editor alongside JSON, configurable destination merge policies, schedule editing/versioning and richer audit export. This alpha is a local single-process pipeline, not a distributed ETL platform or production service.

@@ -49,3 +49,30 @@ jobs:
             v2/workspace/runs/*/report.html
             v2/workspace/runs/*/report.json
             v2/workspace/runs/*/manifest.json
+  workbench:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: v2
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: |
+            v2/requirements.txt
+            v2/requirements-ui.txt
+            v2/requirements-browser.txt
+      - run: python -m pip install -r requirements-browser.txt
+      - run: python -m unittest discover -s ui_tests -v
+      - run: python -m playwright install --with-deps chromium
+      - run: python -m unittest discover -s e2e -v
+        env:
+          DF_SCREENSHOTS: screenshots
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: workbench-screenshots
+          path: v2/screenshots/
+          if-no-files-found: ignore
