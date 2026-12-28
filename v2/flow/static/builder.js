@@ -7,7 +7,7 @@
  const transformLabels={trim:"Trim whitespace",case:"Change case",rename:"Rename columns",fill:"Fill empty values",deduplicate:"Remove duplicates"};
  const ruleLabels={required:"Required",type:"Data type",range:"Numeric range",allowed:"Allowed values",unique:"Unique"};
  function status(text,error=false){const n=get("builder-status");n.textContent=text;n.classList.toggle("error",error)}
- function button(text,handler,label=text){const b=node("button",text,"secondary");b.type="button";b.setAttribute("aria-label",label);b.addEventListener("click",handler);return b}
+ function button(text,handler,label=text){const b=node("button",text,"secondary");b.type="button";b.setAttribute("aria-label",label);b.addEventListener("click",()=>{handler();status("Draft changed. Validate again.");});return b}
  function field(parent,label,value,update,options=null,multiline=false){
   const wrap=node("div",undefined,"builder-field"), id="draft-field-"+(++serial);
   const l=node("label",label);l.htmlFor=id;const input=node(options?"select":multiline?"textarea":"input");
@@ -16,7 +16,7 @@
   if(!options&&!multiline)input.type="text";
   if(multiline)input.rows=1;
   input.value=value??"";
-  input.addEventListener(options?"change":"input",()=>{update(input.value);});
+  input.addEventListener(options?"change":"input",()=>{update(input.value);status("Draft changed. Validate again.");});
   wrap.append(l,input);parent.append(wrap);return input;
  }
  function listFields(parent,label,items,rerender,max){
@@ -121,7 +121,7 @@
   if(op==="case")t.style="lower";
   if(op==="fill"){t.column="";t.value=""}
   if(op==="rename")t.entries=[["",""]];
-  draft.transforms.push(t);render();
+  draft.transforms.push(t);render();status("Draft changed. Validate again.");
  });
  get("add-rule").addEventListener("click",()=>{
   if(draft.rules.length>=100)return;
@@ -131,7 +131,7 @@
   if(kind==="type")r.data_type="integer";
   if(kind==="range"){r.minimum="";r.maximum=""}
   if(kind==="allowed")r.values=[""];
-  draft.rules.push(r);render();
+  draft.rules.push(r);render();status("Draft changed. Validate again.");
  });
  get("builder-apply").addEventListener("click",async()=>{
   if(!draft||applying)return;applying=true;const epoch=revision;

@@ -87,6 +87,14 @@ class BrowserTests(unittest.TestCase):
         expect(page.get_by_label("Source file")).to_have_value("sales_dirty.csv")
         self.assertTrue(page.get_by_label("Definition").is_visible())
         self.assertLessEqual(page.evaluate("document.documentElement.scrollWidth"),390)
+        page.get_by_role("button",name="Visual editor").click()
+        expect(page.locator("#builder")).to_be_visible()
+        expect(page.get_by_label("Pipeline name")).to_have_value("sales-data-contract")
+        self.assertLessEqual(page.locator("#builder").evaluate("(el)=>el.scrollWidth"),390)
+        if os.environ.get("DF_SCREENSHOTS"):
+            out=Path(os.environ["DF_SCREENSHOTS"]);out.mkdir(parents=True,exist_ok=True)
+            page.locator("#builder").screenshot(path=str(out/"mobile-editor.png"))
+        page.get_by_role("button",name="Cancel",exact=True).click()
         page.get_by_role("button",name="Run pipeline").click()
         expect(page.locator("#gate")).to_have_text("Gate passed")
         if os.environ.get("DF_SCREENSHOTS"):
@@ -124,6 +132,7 @@ class BrowserTests(unittest.TestCase):
         expect(page.locator("#builder-status")).to_contain_text("less than or equal to 1")
         expect(page.locator("#definition")).to_have_value(original)
         page.get_by_label("Maximum rejected fraction (0–1)").fill("0")
+        expect(page.locator("#builder-status")).to_have_text("Draft changed. Validate again.")
         if os.environ.get("DF_SCREENSHOTS"):
             out=Path(os.environ["DF_SCREENSHOTS"]);out.mkdir(parents=True,exist_ok=True)
             page.locator("#builder").screenshot(path=str(out/"visual-editor.png"))
