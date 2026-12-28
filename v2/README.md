@@ -80,6 +80,10 @@ Invariant: **input = clean + quarantine + dropped**. Source-record IDs are one-b
 
 ## Visual contract editor (alpha 5)
 
+![Visual contract rule and quality gate editor](docs/screenshots/visual-editor.png)
+
+[Mobile visual editor](docs/screenshots/mobile-editor.png) · actual Chromium captures.
+
 Select **Visual editor** from the browser workbench. The existing JSON is parsed and normalized by the same typed contract schema used for execution. An isolated draft supports:
 
 - Source kind and sheet/table selection; pipeline name and quality gate.
@@ -219,6 +223,6 @@ Replace `OCCURRENCE_UTC` with the `due` value shown in schedule history. The exe
 
 The same CI run passed nine workbench API/security integration tests and two Chromium workflows for execution, verified history, quality comparison and mobile layout. The latest captures include the corrected count of removed records and readable quality percentages.
 
-Alpha.5 passes 51 engine and 11 workbench API/security tests locally. The new third Chromium workflow exercises draft cancellation, ordering, rule creation, invalid gate rejection, decimal preservation and execution. Hosted verification follows in branch CI.
+[Alpha.5 GitHub Actions](https://github.com/Crowley0901/DataFlow/actions/runs/52401416796) passed 51 engine tests, 11 workbench API/security tests and three Chromium workflows. The editor tests exercise draft cancellation, ordering, rule creation, invalid gate rejection, corrected validation feedback, decimal preservation, execution and mobile layout.
 
 Next milestones: configurable destination merge policies, schedule editing/versioning and richer audit export. This alpha is a local single-process pipeline, not a distributed ETL platform or production service.
