@@ -122,5 +122,54 @@ class WorkbenchTests(unittest.TestCase):
         self.assertIn("script-src 'self'",r.headers["content-security-policy"])
         self.assertEqual(r.headers["cache-control"],"no-store")
 
+    def schedule(self, **kwargs):
+        body={"name":"daily","definition":self.definition,"source":"sales_dirty.csv",
+              "first_due":"2020-01-01T00:00:00Z","interval_minutes":1440}
+        body.update(kwargs)
+        return self.client.post("/api/schedules",headers=HEADER,json=body)
+
+    def test_managed_schedule_lifecycle_and_snapshot(self):
+        self.assertEqual(self.schedule().status_code,201)
+        self.assertEqual(self.schedule().status_code,400)
+        self.assertTrue(self.client.get("/api/schedules").json()[0]["managed"])
+        self.assertEqual(self.client.post("/api/schedules/daily/state",headers=HEADER,json={"enabled":False}).status_code,200)
+        self.assertEqual(self.client.post("/api/schedules/run-due",headers=HEADER,json={}).json(),[])
+        self.assertEqual(self.client.post("/api/schedules/daily/state",headers=HEADER,json={"enabled":True}).status_code,200)
+        result=self.client.post("/api/schedules/run-due",headers=HEADER,json={}).json()
+        self.assertEqual(result[0]["status"],"passed")
+        self.assertEqual(self.client.get("/api/schedules/daily/history").json()[0]["run_id"],result[0]["run_id"])
+        self.assertEqual(self.client.post("/api/schedules/run-due",headers=HEADER,json={}).json(),[])
+
+    def test_managed_schedule_blocks_cross_root_and_cli_mutation(self):
+        self.assertEqual(self.schedule().status_code,201)
+        Scheduler(Store(self.workspace)).add("cli",EXAMPLES/"sales_pipeline.json",self.input/"sales_dirty.csv",60,0)
+        other=self.input.parent/"other";other.mkdir()
+        with TestClient(create_app(self.workspace,other,testing=True)) as client:
+            self.assertTrue(all(not x["managed"] for x in client.get("/api/schedules").json()))
+            self.assertEqual(client.post("/api/schedules/daily/state",headers=HEADER,json={"enabled":False}).status_code,400)
+            self.assertEqual(client.get("/api/schedules/daily/history").status_code,400)
+            self.assertEqual(client.post("/api/schedules/run-due",headers=HEADER,json={}).json(),[])
+        self.assertEqual(self.client.get("/api/schedules/cli/history").status_code,400)
+        self.assertEqual(self.client.post("/api/schedules/cli/state",headers=HEADER,json={"enabled":False}).status_code,400)
+        self.assertEqual([r["name"] for r in self.client.post("/api/schedules/run-due",headers=HEADER,json={}).json()],["daily"])
+        self.assertEqual(Scheduler(Store(self.workspace)).run_due()[0]["name"],"cli")
+
+    def test_managed_schedule_rechecks_symlink_at_execution(self):
+        self.assertEqual(self.schedule(max_attempts=1).status_code,201)
+        source=self.input/"sales_dirty.csv";source.unlink();source.symlink_to(EXAMPLES/"sales_dirty.csv")
+        outcome=self.client.post("/api/schedules/run-due",headers=HEADER,json={}).json()[0]
+        self.assertEqual(outcome["status"],"failed")
+        self.assertEqual(self.client.get("/api/history").json(),[])
+        self.assertEqual(self.client.get("/api/schedules/daily/history").json()[0]["error"],"Input or configuration error")
+
+    def test_managed_schedule_validation_and_guard(self):
+        for kwargs in ({"source":"../sales_dirty.csv"},{"first_due":"2020-01-01T00:00:00"},{"interval_minutes":0},
+                       {"definition":"{}"},{"max_attempts":6},{"interval_minutes":True}):
+            with self.subTest(kwargs=kwargs):
+                self.assertIn(self.schedule(**kwargs).status_code,(400,422))
+        self.assertEqual(self.client.get("/api/schedules").json(),[])
+        self.assertEqual(self.client.post("/api/schedules/run-due",json={}).status_code,403)
+        self.assertEqual(self.client.post("/api/schedules/run-due",headers=HEADER,json={"limit":100}).status_code,422)
+
 if __name__=="__main__":
     unittest.main()

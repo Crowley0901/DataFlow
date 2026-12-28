@@ -73,8 +73,48 @@ async function refresh(){
   }],"No runs yet. Your pipeline results will appear here.");
   selectRuns(data);
   const schedules=await api("/api/schedules");
-  table("schedules",schedules,["name","next_due",r=>!r.enabled?"Paused":r.active_status||"Enabled","retry_at"],"No schedules configured. Use the CLI to register a schedule.");
+  table("schedules",schedules,["name","next_due",r=>!r.enabled?"Paused":r.active_status||"Enabled","retry_at",r=>{
+    if(!r.managed)return "CLI / other workspace";
+    const box=make("div");
+    const toggle=make("button",r.enabled?"Pause":"Resume","secondary");
+    toggle.addEventListener("click",()=>scheduleAction(async()=>{
+      await api("/api/schedules/"+encodeURIComponent(r.name)+"/state",{enabled:!r.enabled});
+      message("schedule-status",r.enabled?"Schedule paused.":"Schedule resumed.");await refresh();
+    }));
+    const history=make("button","History","secondary");
+    history.addEventListener("click",()=>scheduleAction(()=>scheduleHistory(r.name)));
+    box.append(toggle,history);return box;
+  }],"No schedules configured.");
 }
+let scheduleBusy=false, selectedSchedule=null;
+async function scheduleHistory(name){
+  const rows=await api("/api/schedules/"+encodeURIComponent(name)+"/history");
+  selectedSchedule=name;
+  $("schedule-history-title").textContent="Attempt history · "+name;
+  table("schedule-history",rows,["due","attempt","attempt_status","error"],"No attempts yet.");
+}
+async function scheduleAction(action){
+  if(scheduleBusy)return;
+  scheduleBusy=true;
+  for(const id of ["schedule-create","schedule-run"])$(id).disabled=true;
+  try{await action();}catch(e){message("schedule-status",e.message,true);}
+  finally{scheduleBusy=false;for(const id of ["schedule-create","schedule-run"])$(id).disabled=false;}
+}
+$("schedule-due").value=new Date().toISOString().replace(/\.\d{3}Z$/,"Z");
+$("schedule-form").addEventListener("submit",event=>{
+  event.preventDefault();
+  scheduleAction(async()=>{
+    await api("/api/schedules",{name:$("schedule-name").value,definition:$("definition").value,source:$("source").value,
+      first_due:$("schedule-due").value,interval_minutes:Number($("schedule-interval").value),
+      retry_minutes:Number($("schedule-retry").value),max_attempts:Number($("schedule-attempts").value)});
+    message("schedule-status","Schedule saved with the current contract.");await refresh();await scheduleHistory($("schedule-name").value);
+  });
+});
+$("schedule-run").addEventListener("click",()=>scheduleAction(async()=>{
+  const rows=await api("/api/schedules/run-due",{limit:5});
+  message("schedule-status",rows.length?rows.map(r=>r.name+": "+r.status).join(" · "):"No eligible schedules are due.");
+  await refresh();if(selectedSchedule)await scheduleHistory(selectedSchedule);
+}));
 async function perform(action){
   if(busy)return;
   busy=true;for(const id of ["run","validate","sample"])$(id).disabled=true;

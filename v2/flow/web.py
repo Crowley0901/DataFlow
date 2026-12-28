@@ -14,19 +14,33 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 from . import __version__
 from .config import Pipeline
 from .engine import run
-from .schedule import Scheduler
+from .schedule import Scheduler, managed_source, SOURCE_EXTENSIONS, timestamp
 from .source import load_source, DataError
 from .store import Store
 
 HERE = Path(__file__).resolve().parent
 EXAMPLES = HERE.parent / "examples"
-SOURCE_EXTENSIONS = {"csv": {".csv"}, "xlsx": {".xlsx"}, "sqlite": {".db", ".sqlite", ".sqlite3"}}
 MAX_BODY = 300 * 1024
 
 class RunRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
     definition: str = Field(min_length=2, max_length=256*1024)
     source: str = Field(min_length=1,max_length=255)
+
+class ScheduleRequest(RunRequest):
+    name: str = Field(pattern=r"^[a-z][a-z0-9_-]{0,63}$")
+    first_due: str = Field(min_length=20, max_length=35)
+    interval_minutes: int = Field(strict=True, ge=1, le=525600)
+    retry_minutes: int = Field(default=5, strict=True, ge=1, le=1440)
+    max_attempts: int = Field(default=3, strict=True, ge=1, le=5)
+
+class ScheduleState(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    enabled: bool = Field(strict=True)
+
+class DueRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    limit: int = Field(default=5, strict=True, ge=1, le=10)
 
 class Definition(BaseModel):
     model_config = ConfigDict(extra="forbid")
@@ -87,12 +101,7 @@ def create_app(workspace=None, input_root=None, *, testing=False):
         return JSONResponse({"detail":"Local storage operation failed. Check file access and workspace."},status_code=409)
 
     def source_path(name,kind):
-        path=root/name
-        if name in {".",".."} or "/" in name or "\\" in name or path.is_symlink() or not path.is_file():
-            raise DataError("Choose a regular source file from the configured input directory.")
-        if path.resolve().parent!=root or path.suffix.lower() not in SOURCE_EXTENSIONS[kind]:
-            raise DataError("Source file does not match the contract's declared type.")
-        return path
+        return managed_source(root,name,kind)
 
     @app.get("/")
     def index():
@@ -144,8 +153,25 @@ def create_app(workspace=None, input_root=None, *, testing=False):
     @app.get("/api/schedules")
     def schedules():
         # Expose only operational status, never absolute local source paths.
-        keys=("name","enabled","next_due","active_status","retry_at","interval_seconds")
-        return [{k:s.get(k) for k in keys} for s in scheduler.list()]
+        keys=("name","enabled","next_due","active_status","retry_at","interval_seconds","managed")
+        return [{k:s.get(k) for k in keys} for s in scheduler.list(root)]
+
+    @app.post("/api/schedules", status_code=201)
+    def create_schedule(body:ScheduleRequest):
+        return scheduler.add_managed(body.name, contract(body.definition), body.source, root,
+            body.interval_minutes, timestamp(body.first_due), body.max_attempts, body.retry_minutes)
+
+    @app.post("/api/schedules/run-due")
+    def due(body:DueRequest):
+        return scheduler.run_due(body.limit, managed_root=root)
+
+    @app.post("/api/schedules/{name}/state")
+    def schedule_state(name:str, body:ScheduleState):
+        return scheduler.set_enabled(name, body.enabled, managed_root=root)
+
+    @app.get("/api/schedules/{name}/history")
+    def schedule_history(name:str):
+        return scheduler.history(name, managed_root=root)
 
     app.mount("/static",StaticFiles(directory=HERE/"static"),name="static")
     return app

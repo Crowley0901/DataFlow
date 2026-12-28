@@ -26,7 +26,17 @@
 <div class="compare"><div><label for="before">Baseline run</label><select id="before"></select></div><div><label for="after">Comparison run</label><select id="after"></select></div><button id="compare" class="secondary">Compare verified runs</button></div>
 <div id="comparison" role="status" aria-live="polite" class="message"></div>
 </section>
-<section class="panel" aria-labelledby="scheduleTitle"><div class="sectiontop"><div><h2 id="scheduleTitle">Scheduled pipelines</h2><p>Read-only overview of schedules configured through the CLI.</p></div></div><div class="tablewrap"><table><thead><tr><th>Name</th><th>Next due (UTC)</th><th>State</th><th>Retry time (UTC)</th></tr></thead><tbody id="schedules"></tbody></table></div></section>
+<section class="panel" aria-labelledby="scheduleTitle">
+<div class="sectiontop"><div><h2 id="scheduleTitle">Scheduled pipelines</h2><p>Save the current contract and selected source as an immutable schedule. Run due tasks manually here or via an external CLI timer.</p></div></div>
+<form id="schedule-form">
+<label for="schedule-name">Schedule name</label><input id="schedule-name" pattern="[a-z][a-z0-9_-]{0,63}" maxlength="64" required placeholder="daily-sales">
+<label for="schedule-due">First due (ISO-8601 with timezone)</label><input id="schedule-due" required placeholder="2026-12-28T12:00:00Z">
+<div class="schedule-fields"><div><label for="schedule-interval">Interval (minutes)</label><input id="schedule-interval" type="number" min="1" max="525600" value="1440" required></div><div><label for="schedule-retry">Retry (minutes)</label><input id="schedule-retry" type="number" min="1" max="1440" value="5" required></div><div><label for="schedule-attempts">Max attempts</label><input id="schedule-attempts" type="number" min="1" max="5" value="3" required></div></div>
+<div class="actions"><button id="schedule-create" type="submit" class="primary">Save schedule</button> <button id="schedule-run" type="button" class="secondary">Run due schedules</button></div>
+</form><p id="schedule-status" class="message" role="status"></p>
+<div class="tablewrap"><table><thead><tr><th>Name</th><th>Next due (UTC)</th><th>State</th><th>Retry time (UTC)</th><th>Actions</th></tr></thead><tbody id="schedules"></tbody></table></div>
+<h3 id="schedule-history-title">Attempt history</h3><div class="tablewrap"><table><thead><tr><th>Due (UTC)</th><th>Attempt</th><th>Status</th><th>Error</th></tr></thead><tbody id="schedule-history"></tbody></table></div>
+</section>
 <footer>Trusted local inputs only · No upload service · Quality gates do not automatically publish results.</footer>
 <dialog id="builder" aria-labelledby="builder-title">
 <div class="builder-top"><div><h2 id="builder-title">Visual contract editor</h2><p>Edit an isolated draft, then validate and apply it to the JSON workbench.</p></div><button type="button" id="builder-close" class="secondary">Cancel</button></div>

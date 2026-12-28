@@ -145,3 +145,21 @@ class BrowserTests(unittest.TestCase):
         page.get_by_role("button",name="Run pipeline").click()
         expect(page.locator("#gate")).to_have_text("Gate failed")
         self.assertFalse(errors)
+
+    def test_04_schedule_controls(self):
+        page=self.browser.new_page(viewport={"width":1440,"height":1000});self.addCleanup(page.close)
+        page.goto(self.url);expect(page.locator("#source")).to_have_value("sales_dirty.csv")
+        page.get_by_label("Schedule name").fill("browser-daily")
+        page.get_by_label("First due").fill("2020-01-01T00:00:00Z")
+        page.get_by_role("button",name="Save schedule").click()
+        expect(page.locator("#schedule-status")).to_contain_text("Schedule saved")
+        page.get_by_role("button",name="Pause",exact=True).click()
+        expect(page.locator("#schedules")).to_contain_text("Paused")
+        page.get_by_role("button",name="Resume",exact=True).click()
+        expect(page.locator("#schedules")).to_contain_text("Enabled")
+        page.get_by_role("button",name="Run due schedules").click()
+        expect(page.locator("#schedule-status")).to_contain_text("browser-daily: passed")
+        expect(page.locator("#schedule-history")).to_contain_text("passed")
+        if os.environ.get("DF_SCREENSHOTS"):
+            out=Path(os.environ["DF_SCREENSHOTS"]);out.mkdir(parents=True,exist_ok=True)
+            page.locator("#schedule-form").screenshot(path=str(out/"schedule-form.png"))

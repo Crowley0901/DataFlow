@@ -10,6 +10,7 @@ from .config import Pipeline
 from .engine import run
 from .source import DataError, load_source
 
+SOURCE_EXTENSIONS = {"csv": {".csv"}, "xlsx": {".xlsx"}, "sqlite": {".db", ".sqlite", ".sqlite3"}}
 NAME = re.compile(r"[a-z][a-z0-9_-]{0,63}\Z")
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS schedules (
@@ -17,6 +18,10 @@ CREATE TABLE IF NOT EXISTS schedules (
     interval_seconds INTEGER NOT NULL CHECK(interval_seconds >= 60),
     next_due INTEGER NOT NULL, max_attempts INTEGER NOT NULL CHECK(max_attempts BETWEEN 1 AND 5),
     retry_seconds INTEGER NOT NULL CHECK(retry_seconds >= 60), enabled INTEGER NOT NULL DEFAULT 1 CHECK(enabled IN (0,1))
+);
+CREATE TABLE IF NOT EXISTS schedule_contracts (
+    name TEXT PRIMARY KEY REFERENCES schedules(name), definition TEXT NOT NULL,
+    input_root TEXT NOT NULL, source_name TEXT NOT NULL
 );
 CREATE TABLE IF NOT EXISTS schedule_slots (
     schedule TEXT NOT NULL REFERENCES schedules(name), due INTEGER NOT NULL,
@@ -40,6 +45,17 @@ def load_pipeline(path):
     if p.stat().st_size > 256 * 1024:
         raise DataError("Pipeline configuration exceeds 256 KiB.")
     return Pipeline.model_validate_json(p.read_text(encoding="utf-8"))
+
+
+def managed_source(root, name, kind):
+    root = Path(root)
+    path = root / name
+    if (root.resolve() != root or not root.is_dir() or not name or name in {".", ".."}
+            or "/" in name or chr(92) in name or chr(0) in name or path.is_symlink()
+            or not path.is_file() or path.resolve().parent != root
+            or path.suffix.lower() not in SOURCE_EXTENSIONS[kind]):
+        raise DataError("Choose a regular matching source file in the configured input directory.")
+    return path
 
 
 def timestamp(value):
@@ -94,27 +110,52 @@ class Scheduler:
                          (name, pipeline, source, interval_minutes*60, first_due, max_attempts, retry_minutes*60))
         return {"name":name,"next_due":iso(first_due),"enabled":True}
 
-    def set_enabled(self, name, enabled):
+    def add_managed(self, name, pipe, source_name, root, interval_minutes, first_due, max_attempts=3, retry_minutes=5):
+        if not NAME.fullmatch(name):
+            raise DataError("Invalid schedule name.")
+        if not 1 <= interval_minutes <= 525600 or not 1 <= retry_minutes <= 1440 or not 1 <= max_attempts <= 5:
+            raise DataError("Interval: 1–525600 min; retry: 1–1440 min; attempts: 1–5.")
+        root = str(root)
+        managed_source(root, source_name, pipe.source.kind)
+        definition = pipe.model_dump_json(exclude_none=True)
+        if len(definition.encode("utf-8")) > 256 * 1024:
+            raise DataError("Normalized contract exceeds 256 KiB.")
         with self.transaction() as conn:
-            if not conn.execute("UPDATE schedules SET enabled=? WHERE name=?", (int(enabled), name)).rowcount:
+            if conn.execute("SELECT 1 FROM schedules WHERE name=?", (name,)).fetchone():
+                raise DataError("Schedule already exists; names cannot be overwritten.")
+            conn.execute("INSERT INTO schedules VALUES(?,?,?,?,?,?,?,1)",
+                         (name, "", "", interval_minutes*60, first_due, max_attempts, retry_minutes*60))
+            conn.execute("INSERT INTO schedule_contracts VALUES(?,?,?,?)", (name, definition, root, source_name))
+        return {"name":name,"next_due":iso(first_due),"enabled":True}
+
+    def set_enabled(self, name, enabled, managed_root=None):
+        with self.transaction() as conn:
+            query = "UPDATE schedules SET enabled=? WHERE name=?"
+            args = (int(enabled), name)
+            if managed_root is not None:
+                query += " AND EXISTS(SELECT 1 FROM schedule_contracts c WHERE c.name=schedules.name AND c.input_root=?)"
+                args += (str(managed_root),)
+            if not conn.execute(query, args).rowcount:
                 raise DataError("Schedule not found.")
         return {"name":name,"enabled":enabled}
 
-    def list(self):
+    def list(self, managed_root=None):
         conn = self.store.connect()
         try:
             rows = [dict(r) for r in conn.execute("""SELECT s.*, q.status AS active_status, q.due AS active_due,
-                q.retry_at FROM schedules s LEFT JOIN schedule_slots q ON q.schedule=s.name
+                q.retry_at, c.input_root AS managed_root FROM schedules s LEFT JOIN schedule_contracts c ON c.name=s.name LEFT JOIN schedule_slots q ON q.schedule=s.name
                 AND q.status IN ('running','retry_wait') ORDER BY s.name""")]
             for row in rows:
                 row["enabled"] = bool(row["enabled"])
+                row["managed"] = managed_root is not None and row.pop("managed_root") == str(managed_root)
+                row.pop("managed_root", None)
                 for key in ("next_due","active_due","retry_at"):
                     row[key] = iso(row[key])
             return rows
         finally:
             conn.close()
 
-    def claim(self, now=None):
+    def claim(self, now=None, managed_root=None):
         """Claim exactly one eligible occurrence under a write lock.
 
         An interrupted running attempt is never automatically reclaimed. Future
@@ -122,12 +163,15 @@ class Scheduler:
         """
         now = int(self.clock()) if now is None else now
         with self.transaction() as conn:
+            scope = " AND c.input_root=?" if managed_root is not None else ""
+            args = (now, now) + ((str(managed_root),) if managed_root is not None else ())
             found = conn.execute("""SELECT s.*, q.due AS slot_due, q.attempts AS slot_attempts,
-                q.coalesced AS slot_coalesced FROM schedules s LEFT JOIN schedule_slots q
+                q.coalesced AS slot_coalesced, c.definition, c.input_root, c.source_name
+                FROM schedules s LEFT JOIN schedule_contracts c ON c.name=s.name LEFT JOIN schedule_slots q
                 ON q.schedule=s.name AND q.status IN ('running','retry_wait')
                 WHERE s.enabled=1 AND ((q.status='retry_wait' AND q.retry_at<=?)
                     OR (q.status IS NULL AND s.next_due<=?))
-                ORDER BY COALESCE(q.retry_at,s.next_due),s.name LIMIT 1""", (now,now)).fetchone()
+                """ + scope + " ORDER BY COALESCE(q.retry_at,s.next_due),s.name LIMIT 1", args).fetchone()
             if found is None:
                 return None
             job = dict(found)
@@ -167,8 +211,13 @@ class Scheduler:
         # Only pre-publication input errors are retried. Never retry uncertain storage failures.
         base = {"name":job["name"],"due":iso(job["due"]),"attempt":job["attempt"],"coalesced":job["coalesced"]}
         try:
-            pipe = load_pipeline(job["pipeline_path"])
-            data = load_source(job["source_path"],pipe.source)
+            if job.get("definition") is not None:
+                pipe = Pipeline.model_validate_json(job["definition"])
+                path = managed_source(job["input_root"], job["source_name"], pipe.source.kind)
+            else:
+                pipe = load_pipeline(job["pipeline_path"])
+                path = job["source_path"]
+            data = load_source(path,pipe.source)
             result = run(data,pipe)
         except (ValidationError, DataError, OSError, UnicodeError) as exc:
             ended = int(self.clock())
@@ -186,13 +235,13 @@ class Scheduler:
         saved = self.store.save(pipe,data,result,on_save=complete)
         return {**base,"status":status,"run_id":saved["run_id"]}
 
-    def run_due(self, limit=20):
+    def run_due(self, limit=20, managed_root=None):
         if not 1 <= limit <= 100:
             raise DataError("Due-run limit must be 1–100.")
         now = int(self.clock())
         outcomes = []
         for _ in range(limit):
-            job = self.claim(now)
+            job = self.claim(now, managed_root)
             if job is None:
                 break
             outcomes.append(self.execute(job))
@@ -210,17 +259,23 @@ class Scheduler:
             self._finish(conn,{"name":name,"due":due,"attempt":row["attempts"]},"abandoned",int(self.clock()),error=reason.strip())
         return {"name":name,"due":iso(due),"status":"abandoned"}
 
-    def history(self, name, limit=50):
+    def history(self, name, limit=50, managed_root=None):
         if not 1 <= limit <= 500:
             raise DataError("History limit must be 1–500.")
         conn = self.store.connect()
         try:
+            if managed_root is not None and not conn.execute(
+                "SELECT 1 FROM schedule_contracts WHERE name=? AND input_root=?", (name, str(managed_root))
+            ).fetchone():
+                raise DataError("Schedule not found.")
             rows = [dict(r) for r in conn.execute("""SELECT q.*, a.attempt,a.started,a.ended,a.status AS attempt_status,a.error
                 FROM schedule_slots q JOIN schedule_attempts a ON a.schedule=q.schedule AND a.due=q.due
                 WHERE q.schedule=? ORDER BY q.due DESC,a.attempt DESC LIMIT ?""", (name,limit))]
             for row in rows:
                 for key in ("due","retry_at","started","ended"):
                     row[key] = iso(row[key])
+                if managed_root is not None and row["error"]:
+                    row["error"] = "Attempt abandoned" if row["attempt_status"] == "abandoned" else "Input or configuration error"
             return rows
         finally:
             conn.close()
