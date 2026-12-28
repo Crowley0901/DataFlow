@@ -93,6 +93,27 @@ class WorkbenchTests(unittest.TestCase):
         self.assertNotIn(str(self.input),result.text)
         self.assertNotIn(str(EXAMPLES),result.text)
 
+    def test_normalize_all_variants_roundtrip_exact_decimal(self):
+        from flow.config import Pipeline
+        d=json.loads(self.definition)
+        d["transforms"].append({"op":"rename","mapping":{"order_id":"order_key","__proto__":"literal"}})
+        d["rules"].append({"id":"exact","kind":"range","column":"amount","minimum":"0.000000000000000000000123456789123456789"})
+        d["rules"].append({"id":"literal","kind":"allowed","column":"status","values":["","line\nvalue","<script>literal</script>"]})
+        result=self.client.post("/api/normalize",headers=HEADER,json={"definition":json.dumps(d)})
+        self.assertEqual(result.status_code,200)
+        normalized=result.json()["definition"]
+        self.assertEqual(Pipeline.model_validate_json(normalized),Pipeline.model_validate(d))
+        self.assertEqual(json.loads(normalized)["rules"][-2]["minimum"],"1.23456789123456789E-22")
+        self.assertEqual(self.client.get("/api/history").json(),[])
+
+    def test_normalize_refuses_invalid_contract_and_cross_origin(self):
+        body={"definition":self.definition}
+        self.assertEqual(self.client.post("/api/normalize",json=body).status_code,403)
+        self.assertEqual(self.client.post("/api/normalize",headers={**HEADER,"Origin":"https://invalid.example"},json=body).status_code,403)
+        bad=json.loads(self.definition);bad["gate"]["max_rejected_fraction"]="2"
+        self.assertEqual(self.client.post("/api/normalize",headers=HEADER,json={"definition":json.dumps(bad)}).status_code,422)
+        self.assertEqual(self.client.get("/api/history").json(),[])
+
     def test_request_size_and_security_headers(self):
         r=self.client.post("/api/validate",headers=HEADER,json={"definition":"x"*310000})
         self.assertEqual(r.status_code,413)

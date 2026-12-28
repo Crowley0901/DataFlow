@@ -1,5 +1,6 @@
 """A real headless browser against a temporary local workbench."""
 import os
+import json
 import socket
 import subprocess
 import sys
@@ -91,3 +92,47 @@ class BrowserTests(unittest.TestCase):
         if os.environ.get("DF_SCREENSHOTS"):
             out=Path(os.environ["DF_SCREENSHOTS"]);out.mkdir(parents=True,exist_ok=True)
             page.screenshot(path=str(out/"mobile.png"),full_page=True)
+
+
+    def test_03_visual_editor_roundtrip_and_run(self):
+        page=self.browser.new_page(viewport={"width":1440,"height":1000});self.addCleanup(page.close)
+        errors=[];page.on("pageerror",lambda exc:errors.append(str(exc)))
+        page.goto(self.url);expect(page.locator("#source")).to_have_value("sales_dirty.csv")
+        original=page.locator("#definition").input_value()
+        page.get_by_role("button",name="Visual editor").click()
+        expect(page.locator("#builder")).to_be_visible()
+        page.get_by_label("Pipeline name").fill("discarded-change")
+        page.get_by_role("button",name="Cancel",exact=True).click()
+        expect(page.locator("#definition")).to_have_value(original)
+        page.get_by_role("button",name="Visual editor").click()
+        expect(page.locator("#builder")).to_be_visible()
+        page.get_by_label("Transform type").select_option("rename")
+        page.get_by_role("button",name="Add transform",exact=True).click()
+        card=page.locator("#builder-transforms .builder-card").last
+        card.get_by_label("Original column 1").fill("order_id")
+        card.get_by_label("New column 1").fill("order_id_copy")
+        page.get_by_role("button",name="Move transform 5 up").click()
+        expect(page.locator("#builder-transforms .builder-card").nth(3)).to_contain_text("Rename columns")
+        page.get_by_role("button",name="Remove transform 4").click()
+        page.get_by_label("Rule type").select_option("range")
+        page.get_by_role("button",name="Add rule",exact=True).click()
+        last=page.locator("#builder-rules .builder-card").last
+        last.get_by_label("Column",exact=True).fill("amount")
+        last.get_by_label("Minimum (optional)",exact=True).fill("0.000000000000000000001")
+        page.get_by_label("Maximum rejected fraction (0–1)").fill("2")
+        page.get_by_role("button",name="Validate & apply draft").click()
+        expect(page.locator("#builder-status")).to_contain_text("less than or equal to 1")
+        expect(page.locator("#definition")).to_have_value(original)
+        page.get_by_label("Maximum rejected fraction (0–1)").fill("0")
+        if os.environ.get("DF_SCREENSHOTS"):
+            out=Path(os.environ["DF_SCREENSHOTS"]);out.mkdir(parents=True,exist_ok=True)
+            page.locator("#builder").screenshot(path=str(out/"visual-editor.png"))
+        page.get_by_role("button",name="Validate & apply draft").click()
+        expect(page.locator("#builder")).to_be_hidden()
+        d=json.loads(page.locator("#definition").input_value())
+        self.assertEqual(len(d["transforms"]),4)
+        self.assertEqual(len(d["rules"]),8)
+        self.assertEqual(d["rules"][-1]["minimum"],"1E-21")
+        page.get_by_role("button",name="Run pipeline").click()
+        expect(page.locator("#gate")).to_have_text("Gate failed")
+        self.assertFalse(errors)

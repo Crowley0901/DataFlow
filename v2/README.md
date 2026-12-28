@@ -1,6 +1,6 @@
 # DataFlow v2 | Pipeline Workbench
 
-**Alpha 4 — local browser workbench, transactional destination and durable interval scheduling.** A portfolio project extending the original Streamlit data explorer into a reusable, testable data-processing engine. The original live demo remains on the repository's main branch.
+**Alpha 5 — visual contract editor, local browser workbench, transactional destination and durable interval scheduling.** A portfolio project extending the original Streamlit data explorer into a reusable, testable data-processing engine. The original live demo remains on the repository's main branch.
 
 ## Verified browser screenshots (alpha 4)
 
@@ -77,6 +77,18 @@ The bundled sales contract has 13 source records. An exact duplicate is removed.
 | Warning records | 2 |
 
 Invariant: **input = clean + quarantine + dropped**. Source-record IDs are one-based data-record ordinals, not file-line numbers. Exact duplicate removal keeps the first occurrence; key uniqueness instead flags every conflicting nonblank key in the post-transform dataset.
+
+## Visual contract editor (alpha 5)
+
+Select **Visual editor** from the browser workbench. The existing JSON is parsed and normalized by the same typed contract schema used for execution. An isolated draft supports:
+
+- Source kind and sheet/table selection; pipeline name and quality gate.
+- Add, remove and reorder every supported transform: trim, case conversion, rename mappings, fill and deduplication.
+- Add, remove and reorder every supported rule: required, data type, numeric range, allowed values and uniqueness; rule ID and severity.
+- Structured lists and mappings, including literal values containing whitespace. Decimal bounds and rejected fractions remain strings, avoiding browser floating-point conversion.
+- Validate and apply the draft to JSON, or cancel without modifying the current contract. A draft alone does not create a run; explicitly run the pipeline after applying. Invalid contracts remain in the JSON editor for correction before opening the visual editor.
+
+The normalization endpoint is subject to the same local-origin, size and schema validation constraints as execution. It never reads source data, creates a run or publishes a result. The editor supports the complete version 1 contract model; new schema versions require corresponding editor updates. The JSON workbench and CLI remain available.
 
 ## Local browser workbench (alpha 4)
 
@@ -207,4 +219,6 @@ Replace `OCCURRENCE_UTC` with the `due` value shown in schedule history. The exe
 
 The same CI run passed nine workbench API/security integration tests and two Chromium workflows for execution, verified history, quality comparison and mobile layout. The latest captures include the corrected count of removed records and readable quality percentages.
 
-Next milestones: typed visual rule editor alongside JSON, configurable destination merge policies, schedule editing/versioning and richer audit export. This alpha is a local single-process pipeline, not a distributed ETL platform or production service.
+Alpha.5 passes 51 engine and 11 workbench API/security tests locally. The new third Chromium workflow exercises draft cancellation, ordering, rule creation, invalid gate rejection, decimal preservation and execution. Hosted verification follows in branch CI.
+
+Next milestones: configurable destination merge policies, schedule editing/versioning and richer audit export. This alpha is a local single-process pipeline, not a distributed ETL platform or production service.

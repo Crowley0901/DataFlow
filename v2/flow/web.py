@@ -109,6 +109,17 @@ def create_app(workspace=None, input_root=None, *, testing=False):
         pipe=contract(body.definition)
         return {"name":pipe.name,"kind":pipe.source.kind,"rules":len(pipe.rules),"transforms":len(pipe.transforms)}
 
+    @app.post("/api/normalize")
+    def normalize(body:Definition):
+        # Preserve decimal contract values as strings, not browser binary floats.
+        pipe=contract(body.definition)
+        normalized=pipe.model_dump_json(indent=2,exclude_none=True)
+        if len(normalized.encode("utf-8"))>256*1024:
+            normalized=pipe.model_dump_json(exclude_none=True)
+        if len(normalized.encode("utf-8"))>256*1024:
+            raise DataError("Normalized contract exceeds 256 KiB.")
+        return {"definition":normalized}
+
     @app.post("/api/run", status_code=201)
     def execute(body:RunRequest):
         pipe=contract(body.definition)

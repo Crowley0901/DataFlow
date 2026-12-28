@@ -9,7 +9,7 @@
 <section class="panel editor" aria-labelledby="editorTitle">
 <div class="sectiontop"><div><h2 id="editorTitle">Pipeline contract</h2><p>JSON definition · version 1</p></div><button id="sample" class="secondary">Load example</button></div>
 <label for="source">Source file</label><select id="source"><option>Loading files…</option></select>
-<label for="definition">Definition</label><textarea id="definition" spellcheck="false" aria-describedby="editorHelp"></textarea>
+<div class="definition-head"><label for="definition">Definition</label><button id="open-builder" class="secondary" type="button">Visual editor</button></div><textarea id="definition" spellcheck="false" aria-describedby="editorHelp"></textarea>
 <p class="hint" id="editorHelp">Use the declared source type, ordered transforms, rules and gate. Files stay in your local workspace.</p>
 <div class="actions"><button id="validate" class="secondary">Validate contract</button><button id="run" class="primary">Run pipeline</button></div>
 <p id="editorStatus" role="status" aria-live="polite" class="message"></p>
@@ -28,4 +28,15 @@
 </section>
 <section class="panel" aria-labelledby="scheduleTitle"><div class="sectiontop"><div><h2 id="scheduleTitle">Scheduled pipelines</h2><p>Read-only overview of schedules configured through the CLI.</p></div></div><div class="tablewrap"><table><thead><tr><th>Name</th><th>Next due (UTC)</th><th>State</th><th>Retry time (UTC)</th></tr></thead><tbody id="schedules"></tbody></table></div></section>
 <footer>Trusted local inputs only · No upload service · Quality gates do not automatically publish results.</footer>
-</main><script src="/static/app.js" defer></script></body></html>
+<dialog id="builder" aria-labelledby="builder-title">
+<div class="builder-top"><div><h2 id="builder-title">Visual contract editor</h2><p>Edit an isolated draft, then validate and apply it to the JSON workbench.</p></div><button type="button" id="builder-close" class="secondary">Cancel</button></div>
+<div class="builder-scroll">
+<div class="builder-tools"><button type="button" class="secondary" id="builder-new">New blank draft</button><span>Version 1 contract</span></div>
+<div id="builder-meta"></div>
+<div class="sectiontop builder-sub"><h3>Ordered transformations</h3><div class="add-group"><label for="transform-type">Transform type</label><select id="transform-type"><option value="trim">Trim whitespace</option><option value="case">Change case</option><option value="rename">Rename columns</option><option value="fill">Fill empty values</option><option value="deduplicate">Remove duplicates</option></select><button type="button" id="add-transform" class="secondary">Add transform</button></div></div>
+<div id="builder-transforms" class="builder-rows"></div>
+<div class="sectiontop builder-sub"><h3>Validation rules</h3><div class="add-group"><label for="rule-type">Rule type</label><select id="rule-type"><option value="required">Required</option><option value="type">Data type</option><option value="range">Numeric range</option><option value="allowed">Allowed values</option><option value="unique">Unique</option></select><button type="button" id="add-rule" class="secondary">Add rule</button></div></div>
+<div id="builder-rules" class="builder-rows"></div>
+<h3>Quality gate</h3><div id="builder-gate"></div>
+</div><div class="builder-footer"><p id="builder-status" role="status" aria-live="polite" class="message"></p><button id="builder-apply" type="button" class="primary">Validate &amp; apply draft</button></div>
+</dialog></main><script src="/static/app.js" defer></script><script src="/static/builder.js" defer></script></body></html>
