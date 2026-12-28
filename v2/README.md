@@ -1,6 +1,6 @@
 # DataFlow v2 | Pipeline Workbench
 
-**Alpha 5 — visual contract editor, local browser workbench, transactional destination and durable interval scheduling.** A portfolio project extending the original Streamlit data explorer into a reusable, testable data-processing engine. The original live demo remains on the repository's main branch.
+**Alpha 6 — visual contract editor, local browser workbench, transactional destination and managed interval schedules.** A portfolio project extending the original Streamlit data explorer into a reusable, testable data-processing engine. The original live demo remains on the repository's main branch.
 
 ## Verified browser screenshots (alpha 4)
 
@@ -222,6 +222,8 @@ Replace `OCCURRENCE_UTC` with the `due` value shown in schedule history. The exe
 [Alpha.4 GitHub Actions](https://github.com/Crowley0901/DataFlow/actions/runs/52397718766) passed all 51 engine tests (including the deduplication trace regression), covering parsing, transformations, contracts, gates, publication, scheduling, concurrent claims, replay, retries, transactional recovery and CLI behavior. The workflow also validates the sample artifacts and CLI smoke checks.
 
 The same CI run passed nine workbench API/security integration tests and two Chromium workflows for execution, verified history, quality comparison and mobile layout. The latest captures include the corrected count of removed records and readable quality percentages.
+
+[Alpha.6 GitHub Actions](https://github.com/Crowley0901/DataFlow/actions/runs/52411545345) verified 51 engine tests, 15 workbench API/security tests and four Chromium workflows (70 distinct checks), including schedule creation, pause/resume, due execution, attempt history, source isolation and symlink rejection.
 
 [Alpha.5 GitHub Actions](https://github.com/Crowley0901/DataFlow/actions/runs/52401416796) passed 51 engine tests, 11 workbench API/security tests and three Chromium workflows. The editor tests exercise draft cancellation, ordering, rule creation, invalid gate rejection, corrected validation feedback, decimal preservation, execution and mobile layout.
 

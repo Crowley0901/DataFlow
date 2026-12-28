@@ -6,7 +6,7 @@ A portfolio project for inspecting, validating, visualizing, and cleaning tabula
 
 ## In development: v2 Pipeline Workbench
 
-The separate [v2 alpha](v2/README.md) adds a local declarative ETL engine, typed contracts, quarantine, quality gates, run history, integrity checks, transactional SQLite publication, durable interval schedules and quality drift review. The original live Streamlit demo below remains available.
+The separate [v2 alpha](v2/README.md) adds a local declarative ETL engine, typed contracts, quarantine, quality gates, run history, integrity checks, transactional SQLite publication, durable interval schedules, browser-managed scheduling and quality drift review. The original live Streamlit demo below remains available.
 
 ## Workflow
 
