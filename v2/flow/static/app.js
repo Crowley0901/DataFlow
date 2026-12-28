@@ -47,7 +47,7 @@ function showResult(data){
   if(n){const a=Math.round(100*r.clean_rows/n), b=Math.round(100*(r.clean_rows+r.rejected_rows)/n);
     for(let i=0;i<100;i++)dist.append(make("div",undefined,i<a?"clean":i<b?"rejected":"dropped"));
   }
-  $("gateDetail").textContent=`Rejected fraction: ${r.rejected_fraction} · Maximum: ${r.gate.max_rejected_fraction} · Minimum clean: ${r.gate.min_clean_rows}`;
+  $("gateDetail").textContent=`Rejected: ${(Number(r.rejected_fraction)*100).toFixed(1)}% · Maximum: ${(Number(r.gate.max_rejected_fraction)*100).toFixed(1)}% · Minimum clean: ${r.gate.min_clean_rows}`;
   table("rules",r.rules,["id","severity","failed_rows"]);
   table("transforms",r.transforms,["step","operation",x=>`${x.changed} ${x.changed_unit}`],"No transformations.");
   $("integrity").textContent=data.integrity?`Artifact integrity verified: ${data.integrity.artifacts} files.`:"Run saved locally. Open it from history to verify stored checksums.";

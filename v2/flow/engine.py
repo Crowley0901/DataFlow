@@ -78,6 +78,7 @@ def transform(data, pipeline):
                     seen.add(key)
                     kept.append((n,row))
             current=kept
+            changed=before-len(current)
         else:
             selected=[op.column] if op.op=="fill" else op.columns
             require_columns(columns,selected)
@@ -98,7 +99,7 @@ def transform(data, pipeline):
                         raise DataError("Transforms exceed the decoded text budget.")
                     changed+=new!=old
         stats.append({"step":index,"operation":op.op,"input_rows":before,"output_rows":len(current),
-                      "changed":changed,"changed_unit":"columns" if op.op=="rename" else "cells"})
+                      "changed":changed,"changed_unit":"columns" if op.op=="rename" else "records" if op.op=="deduplicate" else "cells"})
     return columns,current,dropped,stats
 
 def failures(columns, current, rule):

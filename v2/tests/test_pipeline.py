@@ -97,6 +97,12 @@ class TestPipeline(unittest.TestCase):
         r=run(self.dataset("id,x\n1,0.10\n2,0.30\n3,0.3000000001\n4,NaN\n5,1e-1\n"),p)
         self.assertEqual([x["__source_record"] for x in r.quarantine],[3,4,5])
 
+    def test_deduplication_trace_counts_removed_records(self):
+        data=self.dataset("id,value\n1,a\n2,a\n3,b\n")
+        result=run(data,pipeline(transforms=[{"op":"deduplicate","columns":["value"]}]))
+        trace=result.report["transforms"][0]
+        self.assertEqual((trace["input_rows"],trace["output_rows"],trace["changed"],trace["changed_unit"]),(3,2,1,"records"))
+
     def test_transform_order_and_no_mutation(self):
         data=self.dataset("id,value\n1, A \n2,a\n3,\n")
         transforms=[{"op":"rename","mapping":{"value":"x"}},{"op":"trim","columns":["x"]},{"op":"case","columns":["x"],"style":"lower"},{"op":"fill","column":"x","value":"unknown"},{"op":"deduplicate","columns":["x"]}]

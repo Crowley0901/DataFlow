@@ -197,8 +197,8 @@ Replace `OCCURRENCE_UTC` with the `due` value shown in schedule history. The exe
 
 ## Verification and roadmap
 
-50 automated engine tests (37 existing + 13 scheduler tests) pass locally, covering parsing, transformations, contracts, gates, publication, scheduling, concurrent claims, replay, retries, transactional recovery and CLI behavior. GitHub Actions executes them and a sample smoke test with manifest validation. Check the branch CI run before relying on a change.
+51 automated engine tests (including the deduplication trace regression) pass locally, covering parsing, transformations, contracts, gates, publication, scheduling, concurrent claims, replay, retries, transactional recovery and CLI behavior. GitHub Actions executes them and a sample smoke test with manifest validation. Check the branch CI run before relying on a change.
 
-Alpha 4 adds 9 passing local workbench API/security integration tests. The browser workflow checks desktop execution, verified history, comparison and mobile layout. Hosted browser verification is pending.
+Alpha 4 adds 9 passing local workbench API/security integration tests. The browser workflow checks desktop execution, verified history, comparison and mobile layout. [Alpha.4 GitHub Actions](https://github.com/Crowley0901/DataFlow/actions/runs/52396379870) verified the initial workbench and browser workflows. The follow-up fixes the deduplication trace to count removed records and reports fractions as readable percentages.
 
 Next milestones: typed visual rule editor alongside JSON, configurable destination merge policies, schedule editing/versioning and richer audit export. This alpha is a local single-process pipeline, not a distributed ETL platform or production service.

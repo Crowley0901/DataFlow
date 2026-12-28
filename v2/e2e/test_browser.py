@@ -58,6 +58,9 @@ class BrowserTests(unittest.TestCase):
         expect(page.locator("#history tr")).to_have_count(1)
         page.get_by_role("button",name="Verify & view").first.click()
         expect(page.locator("#integrity")).to_contain_text("integrity verified")
+        if os.environ.get("DF_SCREENSHOTS"):
+            out=Path(os.environ["DF_SCREENSHOTS"]);out.mkdir(parents=True,exist_ok=True)
+            page.screenshot(path=str(out/"workbench.png"),full_page=True)
         import json
         contract=json.loads(page.locator("#definition").input_value())
         contract["gate"]["max_rejected_fraction"]="0"
@@ -74,7 +77,7 @@ class BrowserTests(unittest.TestCase):
         self.assertFalse(errors)
         if os.environ.get("DF_SCREENSHOTS"):
             out=Path(os.environ["DF_SCREENSHOTS"]);out.mkdir(parents=True,exist_ok=True)
-            page.screenshot(path=str(out/"workbench.png"),full_page=True)
+            page.screenshot(path=str(out/"comparison.png"),full_page=True)
 
     def test_02_mobile_layout_and_keyboard_labels(self):
         page=self.browser.new_page(viewport={"width":390,"height":844},is_mobile=True,has_touch=True)
