@@ -2,6 +2,12 @@
 
 **Alpha 4 — local browser workbench, transactional destination and durable interval scheduling.** A portfolio project extending the original Streamlit data explorer into a reusable, testable data-processing engine. The original live demo remains on the repository's main branch.
 
+## Verified browser screenshots (alpha 4)
+
+![Pipeline workbench with a passing sample quality gate](docs/screenshots/workbench.png)
+
+[Quality comparison](docs/screenshots/comparison.png) · [Mobile workbench](docs/screenshots/mobile.png) · captured during the successful Chromium workflows with fictional inputs.
+
 ### Why
 
 An analyst often needs to clean the same kind of file every week. Manual spreadsheet operations are hard to reproduce, and an invalid record can quietly contaminate a downstream report. DataFlow expresses those steps as a versioned JSON data contract, records rejected data and why it failed, and provides a quality gate that can block downstream publication.
@@ -197,8 +203,8 @@ Replace `OCCURRENCE_UTC` with the `due` value shown in schedule history. The exe
 
 ## Verification and roadmap
 
-51 automated engine tests (including the deduplication trace regression) pass locally, covering parsing, transformations, contracts, gates, publication, scheduling, concurrent claims, replay, retries, transactional recovery and CLI behavior. GitHub Actions executes them and a sample smoke test with manifest validation. Check the branch CI run before relying on a change.
+[Alpha.4 GitHub Actions](https://github.com/Crowley0901/DataFlow/actions/runs/52397718766) passed all 51 engine tests (including the deduplication trace regression), covering parsing, transformations, contracts, gates, publication, scheduling, concurrent claims, replay, retries, transactional recovery and CLI behavior. The workflow also validates the sample artifacts and CLI smoke checks.
 
-Alpha 4 adds 9 passing local workbench API/security integration tests. The browser workflow checks desktop execution, verified history, comparison and mobile layout. [Alpha.4 GitHub Actions](https://github.com/Crowley0901/DataFlow/actions/runs/52396379870) verified the initial workbench and browser workflows. The follow-up fixes the deduplication trace to count removed records and reports fractions as readable percentages.
+The same CI run passed nine workbench API/security integration tests and two Chromium workflows for execution, verified history, quality comparison and mobile layout. The latest captures include the corrected count of removed records and readable quality percentages.
 
 Next milestones: typed visual rule editor alongside JSON, configurable destination merge policies, schedule editing/versioning and richer audit export. This alpha is a local single-process pipeline, not a distributed ETL platform or production service.
