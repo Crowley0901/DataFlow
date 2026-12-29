@@ -245,5 +245,27 @@ class WorkbenchTests(unittest.TestCase):
         with sqlite3.connect(dest) as conn:
             self.assertEqual(conn.execute("SELECT name FROM sqlite_master").fetchall(),[("existing",)])
 
+
+    def test_cross_project_presets_and_schema_drift(self):
+        setup=self.client.get("/api/setup").json()
+        self.assertEqual([p["source"] for p in setup["presets"]],
+                         ["sales_dirty.csv","enterprise_operations.csv","smartdesk_sla.csv"])
+        for preset in setup["presets"][1:]:
+            source=self.input/preset["source"]
+            shutil.copy(EXAMPLES/preset["source"],source)
+            normalized=self.client.post("/api/normalize",headers=HEADER,json={"definition":preset["definition"]})
+            self.assertEqual(normalized.status_code,200,normalized.text)
+            draft=json.loads(normalized.json()["definition"])
+            self.assertTrue(draft["source"]["columns"])
+            result=self.run_sample(normalized.json()["definition"],preset["source"])
+            self.assertEqual(result.status_code,201,result.text)
+            self.assertTrue(result.json()["report"]["gate_passed"])
+            first,*rows=source.read_text().splitlines()
+            source.write_text(first+",unexpected\n"+"\n".join(row+",private" for row in rows)+"\n")
+            failure=self.run_sample(preset["definition"],preset["source"])
+            self.assertEqual(failure.status_code,400,failure.text)
+            self.assertIn("Source schema mismatch",failure.text)
+        self.assertEqual(len(self.client.get("/api/history").json()),2)
+
 if __name__=="__main__":
     unittest.main()

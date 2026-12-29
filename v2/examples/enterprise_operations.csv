@@ -1,0 +1,16 @@
+branch_id,period_start_utc,period_end_utc,record_type,day_utc,payment_method,metric,count,amount_cents
+1,2026-01-01,2026-01-02,period,,,gross_sales,,900
+1,2026-01-01,2026-01-02,period,,,returns,,450
+1,2026-01-01,2026-01-02,period,,,net_sales,,450
+1,2026-01-01,2026-01-02,period,,,expenses,,0
+1,2026-01-01,2026-01-02,period,,,purchase_receipts,,0
+1,2026-01-01,2026-01-02,period,,,sale_transactions,1,
+1,2026-01-01,2026-01-02,period,,,return_transactions,1,
+1,2026-01-01,2026-01-02,payment_method,,cash,gross_sales,1,900
+1,2026-01-01,2026-01-02,payment_method,,cash,returns,1,450
+1,2026-01-01,2026-01-02,day,2026-01-01,,gross_sales,1,900
+1,2026-01-01,2026-01-02,day,2026-01-01,,returns,0,0
+1,2026-01-01,2026-01-02,day,2026-01-01,,net_sales,,900
+1,2026-01-01,2026-01-02,day,2026-01-02,,gross_sales,0,0
+1,2026-01-01,2026-01-02,day,2026-01-02,,returns,1,450
+1,2026-01-01,2026-01-02,day,2026-01-02,,net_sales,,-450

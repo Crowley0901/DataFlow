@@ -24,6 +24,11 @@ from .store import Store
 HERE = Path(__file__).resolve().parent
 EXAMPLES = HERE.parent / "examples"
 MAX_BODY = 300 * 1024
+PRESETS = (
+    ("Sales data quality", "sales_pipeline.json", "sales_dirty.csv"),
+    ("Enterprise Manager operations", "enterprise_operations_pipeline.json", "enterprise_operations.csv"),
+    ("SmartDesk SLA snapshot", "smartdesk_sla_pipeline.json", "smartdesk_sla.csv"),
+)
 
 class RunRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
@@ -121,7 +126,9 @@ def create_app(workspace=None, input_root=None, *, testing=False):
     def setup():
         extensions=set().union(*SOURCE_EXTENSIONS.values())
         sources=sorted(p.name for p in root.iterdir() if p.suffix.lower() in extensions and not p.is_symlink() and p.is_file())
-        return {"version":__version__,"sources":sources[:500],"sample": (EXAMPLES/"sales_pipeline.json").read_text(encoding="utf-8")}
+        presets=[{"label":label,"definition":(EXAMPLES/config).read_text(encoding="utf-8"),
+                  "source":source} for label,config,source in PRESETS]
+        return {"version":__version__,"sources":sources[:500],"sample":presets[0]["definition"],"presets":presets}
 
     @app.post("/api/validate")
     def validate(body:Definition):

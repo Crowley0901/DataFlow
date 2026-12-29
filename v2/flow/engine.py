@@ -2,7 +2,7 @@
 import re
 from collections import defaultdict
 from dataclasses import dataclass
-from datetime import date
+from datetime import date, datetime
 from decimal import Decimal, InvalidOperation
 
 from .config import Pipeline
@@ -43,6 +43,14 @@ def typed(text,kind):
         return len(text)<=128 and bool(re.fullmatch(r"[+-]?[0-9]+",text))
     if kind=="decimal":
         return decimal_value(text) is not None
+    if kind=="datetime_iso":
+        # Explicit timezone, full seconds and at most microsecond precision.
+        if not re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(?:\.[0-9]{1,6})?(?:Z|[+-](?:[01][0-9]|2[0-3]):[0-5][0-9])",text):
+            return False
+        try:
+            return datetime.fromisoformat(text).utcoffset() is not None
+        except ValueError:
+            return False
     if not re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}",text):
         return False
     try:
@@ -136,6 +144,8 @@ def failures(columns, current, rule):
     return result
 
 def run(data:Dataset,pipeline:Pipeline):
+    if pipeline.source.columns is not None and list(data.columns)!=pipeline.source.columns:
+        raise DataError("Source schema mismatch: expected the exact ordered contract columns.")
     columns,current,dropped,stats=transform(data,pipeline)
     errors=  defaultdict(list)
     warnings=defaultdict(list)

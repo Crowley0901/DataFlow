@@ -15,6 +15,7 @@ class Source(StrictModel):
     kind: Literal["csv","xlsx","sqlite"]
     sheet: Column | None = None
     table: Column | None = None
+    columns: Columns | None = Field(default=None, exclude_if=lambda value: value is None)
 
     @model_validator(mode="after")
     def options(self):
@@ -22,6 +23,8 @@ class Source(StrictModel):
             raise ValueError("A table is required only for a SQLite source.")
         if self.sheet is not None and self.kind!="xlsx":
             raise ValueError("Sheet selection is only valid for XLSX.")
+        if self.columns is not None and len(set(self.columns))!=len(self.columns):
+            raise ValueError("Expected source columns must be distinct.")
         return self
 
 class Trim(StrictModel):
@@ -59,7 +62,7 @@ class Required(RuleBase):
 class DataType(RuleBase):
     kind: Literal["type"]
     column: Column
-    data_type: Literal["integer","decimal","date_iso"]
+    data_type: Literal["integer","decimal","date_iso","datetime_iso"]
 
 class Range(RuleBase):
     kind: Literal["range"]

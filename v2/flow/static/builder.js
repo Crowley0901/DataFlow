@@ -43,9 +43,14 @@
   if(!draft)return;
   const meta=get("builder-meta");meta.replaceChildren();
   field(meta,"Pipeline name",draft.name,v=>draft.name=v);
-  field(meta,"Source kind",draft.source.kind,v=>{draft.source={kind:v};render()},["csv","xlsx","sqlite"]);
+  field(meta,"Source kind",draft.source.kind,v=>{draft.source={kind:v, ...(draft.source.columns?{columns:draft.source.columns}:{})};render()},["csv","xlsx","sqlite"]);
   if(draft.source.kind==="xlsx")field(meta,"Excel sheet (optional)",draft.source.sheet,v=>draft.source.sheet=v,null,true);
   if(draft.source.kind==="sqlite")field(meta,"SQLite table",draft.source.table,v=>draft.source.table=v,null,true);
+  field(meta,"Exact source schema",draft.source.columns?"enabled":"disabled",v=>{
+   if(v==="enabled")draft.source.columns=[""];else delete draft.source.columns;
+   render();
+  },["disabled","enabled"]);
+  if(draft.source.columns)listFields(meta,"Expected source column",draft.source.columns,render,100);
   const ts=get("builder-transforms");ts.replaceChildren();
   draft.transforms.forEach((t,i)=>{
    const card=rowCard(draft.transforms,t,i,"transform",(i+1)+". "+transformLabels[t.op]);
@@ -67,7 +72,7 @@
    field(base,"Rule ID",r.id,v=>r.id=v);field(base,"Severity",r.severity,v=>r.severity=v,["error","warning"]);card.append(base);
    if(["required","unique"].includes(r.kind))listFields(card,"Column",r.columns,render,100);
    else field(card,"Column",r.column,v=>r.column=v,null,true);
-   if(r.kind==="type")field(card,"Data type",r.data_type,v=>r.data_type=v,["integer","decimal","date_iso"]);
+   if(r.kind==="type")field(card,"Data type",r.data_type,v=>r.data_type=v,["integer","decimal","date_iso","datetime_iso"]);
    if(r.kind==="range"){const bounds=node("div",undefined,"builder-grid");field(bounds,"Minimum (optional)",r.minimum,v=>r.minimum=v);field(bounds,"Maximum (optional)",r.maximum,v=>r.maximum=v);card.append(bounds);}
    if(r.kind==="allowed")listFields(card,"Allowed value",r.values,render,500);
    rs.append(card);
@@ -87,7 +92,7 @@
  function blank(){return {version:1,name:"new-pipeline",source:{kind:"csv"},transforms:[],rules:[],gate:{max_rejected_fraction:"0",min_clean_rows:"1"}}}
  function compile(){
   const d=structuredClone(draft);
-  if(d.source.kind==="xlsx"&&!d.source.sheet)d.source={kind:"xlsx"};
+  if(d.source.kind==="xlsx"&&!d.source.sheet)delete d.source.sheet;
   for(const t of d.transforms)if(t.op==="rename"){
     if(new Set(t.entries.map(x=>x[0].trim())).size!==t.entries.length)throw Error("Rename mappings must have distinct original column names.");
     t.mapping=Object.fromEntries(t.entries);delete t.entries;

@@ -76,3 +76,40 @@ jobs:
           name: workbench-screenshots
           path: v2/screenshots/
           if-no-files-found: ignore
+  interoperability:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    defaults:
+      run:
+        working-directory: v2
+    steps:
+      - uses: actions/checkout@v4
+      - name: Checkout pinned Enterprise Manager producer
+        uses: actions/checkout@v4
+        with:
+          repository: Crowley0901/EnterpriseManager
+          ref: '8541c97b3bd8008210ef8b19faf53987945d8d44'
+          path: upstream/EnterpriseManager
+          persist-credentials: false
+      - name: Checkout pinned SmartDesk producer
+        uses: actions/checkout@v4
+        with:
+          repository: Crowley0901/SmartDesk
+          ref: '4d31235bf94de8b13c60d6c84c5ac1f058b8d98a'
+          path: upstream/SmartDesk
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: |
+            v2/requirements-ui.txt
+            v2/requirements.txt
+            upstream/EnterpriseManager/v2/requirements.txt
+            upstream/SmartDesk/v2/requirements.txt
+      - run: python -m pip install -r requirements-ui.txt -r ../upstream/EnterpriseManager/v2/requirements.txt -r ../upstream/SmartDesk/v2/requirements.txt
+      - run: python -m unittest discover -s integration_tests -v
+        env:
+          DF_ENTERPRISE_ROOT: ../upstream/EnterpriseManager/v2
+          DF_SMARTDESK_ROOT: ../upstream/SmartDesk/v2

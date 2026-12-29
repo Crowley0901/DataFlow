@@ -1,7 +1,7 @@
 "use strict";
 const $ = id => document.getElementById(id);
 const metrics = [["input_rows","Input"],["clean_rows","Clean"],["rejected_rows","Quarantined"],["dropped_rows","Removed"],["warning_rows","Warnings"]];
-let example = "", busy = false;
+let presets = [], busy = false;
 const make = (tag, text, cls) => {
   const el=document.createElement(tag);
   if(text!==undefined) el.textContent=String(text);
@@ -185,7 +185,7 @@ $("schedule-run").addEventListener("click",()=>scheduleAction(async()=>{
 }));
 async function perform(action){
   if(busy)return;
-  busy=true;for(const id of ["run","validate","sample"])$(id).disabled=true;
+  busy=true;for(const id of ["run","validate","sample","preset"])$(id).disabled=true;
   message("editorStatus",action==="run"?"Running pipeline…":"Validating contract…");
   try{
     const definition=$("definition").value;
@@ -199,9 +199,17 @@ async function perform(action){
       await refresh();
     }
   }catch(e){message("editorStatus",e.message,true);}
-  finally{busy=false;for(const id of ["run","validate","sample"])$(id).disabled=false;}
+  finally{busy=false;for(const id of ["run","validate","sample","preset"])$(id).disabled=false;}
 }
-$("sample").addEventListener("click",()=>{$("definition").value=example;if(Array.from($("source").options).some(o=>o.value==="sales_dirty.csv"))$("source").value="sales_dirty.csv";message("editorStatus","Example contract loaded.");});
+function loadPreset(notify=true){
+  const preset=presets[Number($("preset").value)];
+  if(!preset)return;
+  $("definition").value=preset.definition;
+  const present=Array.from($("source").options).some(o=>o.value===preset.source);
+  if(present)$("source").value=preset.source;
+  if(notify)message("editorStatus",present?"Example contract and sample loaded.":"Example contract loaded. Select a compatible local source.");
+}
+$("sample").addEventListener("click",()=>loadPreset());
 $("validate").addEventListener("click",()=>perform("validate"));
 $("run").addEventListener("click",()=>perform("run"));
 $("refresh").addEventListener("click",()=>refresh().catch(e=>message("editorStatus",e.message,true)));
@@ -218,11 +226,12 @@ $("compare").addEventListener("click",async()=>{
 });
 (async()=>{
   try{
-    const s=await api("/api/setup");example=s.sample;
+    const s=await api("/api/setup");presets=s.presets;
     $("version").textContent=s.version;
     $("source").replaceChildren(...s.sources.map(name=>new Option(name,name)));
     if(!s.sources.length)$("source").append(new Option("No supported local files",""));
-    $("definition").value=example;
+    $("preset").replaceChildren(...presets.map((p,i)=>new Option(p.label,String(i))));
+    loadPreset(false);
     await refresh();
     await publicationTargets();
   }catch(e){message("editorStatus",e.message,true);}

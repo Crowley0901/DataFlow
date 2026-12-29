@@ -1,0 +1,118 @@
+{
+  "version": 1,
+  "name": "enterprise-operations",
+  "source": {
+    "kind": "csv",
+    "columns": [
+      "branch_id",
+      "period_start_utc",
+      "period_end_utc",
+      "record_type",
+      "day_utc",
+      "payment_method",
+      "metric",
+      "count",
+      "amount_cents"
+    ]
+  },
+  "transforms": [],
+  "rules": [
+    {
+      "id": "required",
+      "kind": "required",
+      "columns": [
+        "branch_id",
+        "period_start_utc",
+        "period_end_utc",
+        "record_type",
+        "metric"
+      ]
+    },
+    {
+      "id": "branch_id-type",
+      "kind": "type",
+      "column": "branch_id",
+      "data_type": "integer"
+    },
+    {
+      "id": "branch_id-range",
+      "kind": "range",
+      "column": "branch_id",
+      "minimum": "1"
+    },
+    {
+      "id": "period_start_utc-type",
+      "kind": "type",
+      "column": "period_start_utc",
+      "data_type": "date_iso"
+    },
+    {
+      "id": "period_end_utc-type",
+      "kind": "type",
+      "column": "period_end_utc",
+      "data_type": "date_iso"
+    },
+    {
+      "id": "day_utc-type",
+      "kind": "type",
+      "column": "day_utc",
+      "data_type": "date_iso"
+    },
+    {
+      "id": "record_type-allowed",
+      "kind": "allowed",
+      "column": "record_type",
+      "values": [
+        "period",
+        "payment_method",
+        "day"
+      ]
+    },
+    {
+      "id": "payment_method-allowed",
+      "kind": "allowed",
+      "column": "payment_method",
+      "values": [
+        "cash",
+        "card",
+        "transfer"
+      ]
+    },
+    {
+      "id": "metric-allowed",
+      "kind": "allowed",
+      "column": "metric",
+      "values": [
+        "gross_sales",
+        "returns",
+        "net_sales",
+        "expenses",
+        "purchase_receipts",
+        "sale_transactions",
+        "return_transactions"
+      ]
+    },
+    {
+      "id": "count-type",
+      "kind": "type",
+      "column": "count",
+      "data_type": "integer"
+    },
+    {
+      "id": "count-range",
+      "kind": "range",
+      "column": "count",
+      "minimum": "0"
+    },
+    {
+      "id": "amount_cents-type",
+      "kind": "type",
+      "column": "amount_cents",
+      "data_type": "integer"
+    }
+  ],
+  "gate": {
+    "max_rejected_fraction": "0",
+    "min_clean_rows": 1
+  }
+}

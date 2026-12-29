@@ -1,6 +1,6 @@
 # DataFlow v2 | Pipeline Workbench
 
-**Alpha 7 — verified business-key publication, local browser workbench, visual contract editor and managed interval schedules.** A portfolio project extending the original Streamlit data explorer into a reusable, testable data-processing engine. The original live demo remains on the repository's main branch.
+**Alpha 8 — cross-project CSV contracts, verified business-key publication, local browser workbench and managed interval schedules.** A portfolio project extending the original Streamlit data explorer into a reusable, testable data-processing engine. The original live demo remains on the repository's main branch.
 
 ## Verified browser screenshots (alpha 4)
 
@@ -78,6 +78,44 @@ The bundled sales contract has 13 source records. An exact duplicate is removed.
 
 Invariant: **input = clean + quarantine + dropped**. Source-record IDs are one-based data-record ordinals, not file-line numbers. Exact duplicate removal keeps the first occurrence; key uniqueness instead flags every conflicting nonblank key in the post-transform dataset.
 
+## Operational data interoperability (alpha 8)
+
+Two versioned example contracts consume the actual authenticated CSV formats exported by the other repositories in this portfolio.
+
+| Producer | Contract | Example | Publication strategy |
+|---|---|---|---|
+| [Enterprise Manager](https://github.com/Crowley0901/EnterpriseManager/tree/v2/operations-platform/v2) | [Operations report](examples/enterprise_operations_pipeline.json) | [15 report records](examples/enterprise_operations.csv) | Append verified report snapshots |
+| [SmartDesk](https://github.com/Crowley0901/SmartDesk/tree/v2/service-operations/v2) | [SLA snapshot](examples/smartdesk_sla_pipeline.json) | [2 incident records](examples/smartdesk_sla.csv) | Merge by incident ID, for a single installation |
+
+Select an **Example contract** in the workbench and click **Load example**. Both contracts enforce the exact ordered source header before transformation, refuse renamed/missing/extra columns, validate types and permitted enums, preserve values without transformations, and require zero rejected rows for publication. Enterprise Manager preserves signed integer cents (including negative daily net revenue) and nullable report dimensions. SmartDesk validates timezone-aware timestamps, incident keys, priority/status enums and nonnegative SLA durations. Blank lifecycle timestamps remain valid. These are structural and row-level contracts, not a substitute for reconciliation or authorization in the producing application.
+
+```sh
+python -m flow run --pipeline examples/enterprise_operations_pipeline.json --source examples/enterprise_operations.csv
+python -m flow run --pipeline examples/smartdesk_sla_pipeline.json --source examples/smartdesk_sla.csv
+python -m flow publish ENTERPRISE_RUN_ID --destination operations.sqlite3 --target operations
+python -m flow publish SMARTDESK_RUN_ID --destination operations.sqlite3 --target incidents --mode merge --key id
+```
+
+Replace the run IDs with the values printed by the run commands. For real data, download only reports the authenticated operator is allowed to access; copy them into a trusted local input directory. These adapters do not connect to production services or bypass their permissions. Use one incident table per source installation; publish snapshots in chronological order and from a consistent authorized scope. Merge does not remove absent tickets or infer freshness from timestamps. In Enterprise Manager reports the period, payment-method and daily rows describe the same business activity at different grains: do not sum them together or combine overlapping periods indiscriminately.
+
+### Reproducible integration tests
+
+The dedicated CI job checks out exact producer commits and invokes their real authenticated API endpoints against isolated databases with fictional data. It verifies the exported records against the bundled examples, reconciles sales/returns with the Enterprise Manager JSON report, tests a negative return-only day, and matches SLA breaches and current ticket counts against SmartDesk's metrics API. Both streams publish into separate managed tables in one SQLite database; retries and replay are tested.
+
+- Enterprise Manager: [pinned producer](https://github.com/Crowley0901/EnterpriseManager/tree/8541c97b3bd8008210ef8b19faf53987945d8d44/v2)
+- SmartDesk: [pinned producer](https://github.com/Crowley0901/SmartDesk/tree/4d31235bf94de8b13c60d6c84c5ac1f058b8d98a/v2)
+
+To run locally, clone those versions beside the DataFlow repository, then from DataFlow's v2 directory (POSIX shell):
+
+```sh
+export DF_ENTERPRISE_ROOT=../../EnterpriseManager/v2
+export DF_SMARTDESK_ROOT=../../SmartDesk/v2
+python -m pip install -r requirements-ui.txt -r "$DF_ENTERPRISE_ROOT/requirements.txt" -r "$DF_SMARTDESK_ROOT/requirements.txt"
+python -m unittest discover -s integration_tests -v
+```
+
+The example files can be regenerated with `python integration_tests/exports.py` using those same pinned sources. The producer-backed tests are separate from the normal local engine suite so stand-alone DataFlow users do not need the other repositories.
+
 ## Visual contract editor (alpha 5)
 
 ![Visual contract rule and quality gate editor](docs/screenshots/visual-editor.png)
@@ -86,7 +124,7 @@ Invariant: **input = clean + quarantine + dropped**. Source-record IDs are one-b
 
 Select **Visual editor** from the browser workbench. The existing JSON is parsed and normalized by the same typed contract schema used for execution. An isolated draft supports:
 
-- Source kind and sheet/table selection; pipeline name and quality gate.
+- Source kind, optional exact ordered source schema, and sheet/table selection; pipeline name and quality gate.
 - Add, remove and reorder every supported transform: trim, case conversion, rename mappings, fill and deduplication.
 - Add, remove and reorder every supported rule: required, data type, numeric range, allowed values and uniqueness; rule ID and severity.
 - Structured lists and mappings, including literal values containing whitespace. Decimal bounds and rejected fractions remain strings, avoiding browser floating-point conversion.
@@ -101,7 +139,7 @@ python -m pip install -r requirements-ui.txt
 python -m flow.web
 ```
 
-Open http://127.0.0.1:8765. The workspace opens with the bundled fictional CSV and contract. Edit the JSON, validate its schema, select a matching file and run the pipeline. The result displays gate status, record disposition, per-rule failure counts and transformation trace. Run history supports verified artifact review and side-by-side metric deltas between two runs of the same pipeline (including a warning when the contract changes). The schedule panel shows operational status without exposing full paths. Browser-managed schedules store an immutable copy of the current validated contract and a source filename restricted to the configured input root. Create, pause, resume, execute up to five due tasks, and review attempt history in the workbench. CLI schedules remain read-only in the browser; the external CLI worker can execute both types. No automatic background worker is installed. Verified destination publication is available in the browser; abandoned-claim recovery remains CLI-only. A schedule name cannot be reused or edited; create a new name for a changed contract.
+Open http://127.0.0.1:8765. The workspace opens with the bundled fictional sales CSV and contract. Additional cross-project example contracts are selectable. Edit the JSON, validate its schema, select a matching file and run the pipeline. The result displays gate status, record disposition, per-rule failure counts and transformation trace. Run history supports verified artifact review and side-by-side metric deltas between two runs of the same pipeline (including a warning when the contract changes). The schedule panel shows operational status without exposing full paths. Browser-managed schedules store an immutable copy of the current validated contract and a source filename restricted to the configured input root. Create, pause, resume, execute up to five due tasks, and review attempt history in the workbench. CLI schedules remain read-only in the browser; the external CLI worker can execute both types. No automatic background worker is installed. Verified destination publication is available in the browser; abandoned-claim recovery remains CLI-only. A schedule name cannot be reused or edited; create a new name for a changed contract.
 
 Set `DF_INPUT_ROOT` to a dedicated directory containing trusted local data files, and `DF_WORKSPACE` to the desired history/artifact directory. Only regular CSV, XLSX and SQLite files directly inside the input directory are selectable; symlinks, traversal and mismatched file types are refused. No arbitrary upload or file-view endpoint is offered. Keep your data and workspace private.
 

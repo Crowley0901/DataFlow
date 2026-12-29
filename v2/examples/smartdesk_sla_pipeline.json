@@ -1,0 +1,239 @@
+{
+  "version": 1,
+  "name": "smartdesk-sla",
+  "source": {
+    "kind": "csv",
+    "columns": [
+      "id",
+      "team",
+      "category",
+      "priority",
+      "sla_priority",
+      "status",
+      "sla_policy_revision",
+      "version",
+      "created_at",
+      "updated_at",
+      "response_due",
+      "acknowledged_at",
+      "resolution_due",
+      "resolved_at",
+      "closed_at",
+      "response_state",
+      "response_overdue_seconds",
+      "resolution_state",
+      "resolution_overdue_seconds",
+      "snapshot_utc"
+    ]
+  },
+  "transforms": [],
+  "rules": [
+    {
+      "id": "required",
+      "kind": "required",
+      "columns": [
+        "id",
+        "team",
+        "category",
+        "priority",
+        "sla_priority",
+        "status",
+        "sla_policy_revision",
+        "version",
+        "created_at",
+        "updated_at",
+        "response_due",
+        "resolution_due",
+        "response_state",
+        "response_overdue_seconds",
+        "resolution_state",
+        "resolution_overdue_seconds",
+        "snapshot_utc"
+      ]
+    },
+    {
+      "id": "unique",
+      "kind": "unique",
+      "columns": [
+        "id"
+      ]
+    },
+    {
+      "id": "id-type",
+      "kind": "type",
+      "column": "id",
+      "data_type": "integer"
+    },
+    {
+      "id": "id-range",
+      "kind": "range",
+      "column": "id",
+      "minimum": "1"
+    },
+    {
+      "id": "version-type",
+      "kind": "type",
+      "column": "version",
+      "data_type": "integer"
+    },
+    {
+      "id": "version-range",
+      "kind": "range",
+      "column": "version",
+      "minimum": "1"
+    },
+    {
+      "id": "sla_policy_revision-type",
+      "kind": "type",
+      "column": "sla_policy_revision",
+      "data_type": "integer"
+    },
+    {
+      "id": "sla_policy_revision-range",
+      "kind": "range",
+      "column": "sla_policy_revision",
+      "minimum": "0"
+    },
+    {
+      "id": "response_overdue_seconds-type",
+      "kind": "type",
+      "column": "response_overdue_seconds",
+      "data_type": "integer"
+    },
+    {
+      "id": "response_overdue_seconds-range",
+      "kind": "range",
+      "column": "response_overdue_seconds",
+      "minimum": "0"
+    },
+    {
+      "id": "resolution_overdue_seconds-type",
+      "kind": "type",
+      "column": "resolution_overdue_seconds",
+      "data_type": "integer"
+    },
+    {
+      "id": "resolution_overdue_seconds-range",
+      "kind": "range",
+      "column": "resolution_overdue_seconds",
+      "minimum": "0"
+    },
+    {
+      "id": "created_at-type",
+      "kind": "type",
+      "column": "created_at",
+      "data_type": "datetime_iso"
+    },
+    {
+      "id": "updated_at-type",
+      "kind": "type",
+      "column": "updated_at",
+      "data_type": "datetime_iso"
+    },
+    {
+      "id": "response_due-type",
+      "kind": "type",
+      "column": "response_due",
+      "data_type": "datetime_iso"
+    },
+    {
+      "id": "acknowledged_at-type",
+      "kind": "type",
+      "column": "acknowledged_at",
+      "data_type": "datetime_iso"
+    },
+    {
+      "id": "resolution_due-type",
+      "kind": "type",
+      "column": "resolution_due",
+      "data_type": "datetime_iso"
+    },
+    {
+      "id": "resolved_at-type",
+      "kind": "type",
+      "column": "resolved_at",
+      "data_type": "datetime_iso"
+    },
+    {
+      "id": "closed_at-type",
+      "kind": "type",
+      "column": "closed_at",
+      "data_type": "datetime_iso"
+    },
+    {
+      "id": "snapshot_utc-type",
+      "kind": "type",
+      "column": "snapshot_utc",
+      "data_type": "datetime_iso"
+    },
+    {
+      "id": "category-allowed",
+      "kind": "allowed",
+      "column": "category",
+      "values": [
+        "Access",
+        "Network",
+        "Hardware",
+        "Software",
+        "Security",
+        "General"
+      ]
+    },
+    {
+      "id": "priority-allowed",
+      "kind": "allowed",
+      "column": "priority",
+      "values": [
+        "Normal",
+        "High",
+        "Critical"
+      ]
+    },
+    {
+      "id": "sla_priority-allowed",
+      "kind": "allowed",
+      "column": "sla_priority",
+      "values": [
+        "Normal",
+        "High",
+        "Critical"
+      ]
+    },
+    {
+      "id": "status-allowed",
+      "kind": "allowed",
+      "column": "status",
+      "values": [
+        "Open",
+        "Acknowledged",
+        "In progress",
+        "Resolved",
+        "Closed"
+      ]
+    },
+    {
+      "id": "response_state-allowed",
+      "kind": "allowed",
+      "column": "response_state",
+      "values": [
+        "pending",
+        "met",
+        "breached"
+      ]
+    },
+    {
+      "id": "resolution_state-allowed",
+      "kind": "allowed",
+      "column": "resolution_state",
+      "values": [
+        "pending",
+        "met",
+        "breached"
+      ]
+    }
+  ],
+  "gate": {
+    "max_rejected_fraction": "0",
+    "min_clean_rows": 1
+  }
+}
