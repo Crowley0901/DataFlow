@@ -12,9 +12,9 @@ Declarative ETL, typed data contracts, quality gates, quarantine, verified artif
 
 New in Alpha 7: verified append or business-key merge publication, replay protection, legacy destination catalog upgrades and browsable publication history.
 
-**Verification:** 87 passing checks (62 engine, 20 workbench/API, 5 Chromium). [View successful CI run](https://github.com/Crowley0901/DataFlow/actions/runs/52423472502).
+**Verification:** 87 passing checks (62 engine, 20 workbench/API, 5 Chromium). [View successful CI run](https://github.com/Crowley0901/DataFlow/actions/runs/52423915113).
 
-[Architecture, setup and limitations](https://github.com/Crowley0901/DataFlow/tree/v2/pipeline-workbench/v2#architecture) · [Source code](https://github.com/Crowley0901/DataFlow/tree/v2/pipeline-workbench/v2) · [Browser captures](https://github.com/Crowley0901/DataFlow/tree/v2/pipeline-workbench/v2/docs/screenshots) · [Development pull request](https://github.com/Crowley0901/DataFlow/pull/1)
+[Architecture, setup and limitations](https://github.com/Crowley0901/DataFlow/tree/v2/pipeline-workbench/v2#architecture) · [Source code](https://github.com/Crowley0901/DataFlow/tree/v2/pipeline-workbench/v2) · [Browser captures](https://github.com/Crowley0901/DataFlow/tree/v2/pipeline-workbench/v2/docs/screenshots) · [Verified publication capture](https://github.com/Crowley0901/DataFlow/blob/130a79479ec6a558b0b8caac92e3b3ebb19ab9bf/v2/docs/screenshots/publication.png) · [Development pull request](https://github.com/Crowley0901/DataFlow/pull/1)
 
 ![DataFlow 2.0 — Pipeline Workbench verified browser capture using fictional records](https://raw.githubusercontent.com/Crowley0901/DataFlow/v2/pipeline-workbench/v2/docs/screenshots/workbench.png)
 
