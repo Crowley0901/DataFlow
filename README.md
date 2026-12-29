@@ -6,11 +6,13 @@ A portfolio project for inspecting, validating, visualizing, and cleaning tabula
 
 ## Latest engineering milestone — v2
 
-**[DataFlow 2.0 — Pipeline Workbench](https://github.com/Crowley0901/DataFlow/tree/v2/pipeline-workbench/v2)** · Alpha 6, separate local development application.
+**[DataFlow 2.0 — Pipeline Workbench](https://github.com/Crowley0901/DataFlow/tree/v2/pipeline-workbench/v2)** · Alpha 7, separate local development application.
 
 Declarative ETL, typed data contracts, quality gates, quarantine, verified artifacts, transactional SQLite publication, a visual editor and managed interval schedules with retries and history.
 
-**Verification:** 70 passing checks (51 engine, 15 workbench/API, 4 Chromium). [View successful CI run](https://github.com/Crowley0901/DataFlow/actions/runs/52412270708).
+New in Alpha 7: verified append or business-key merge publication, replay protection, legacy destination catalog upgrades and browsable publication history.
+
+**Verification:** 87 passing checks (62 engine, 20 workbench/API, 5 Chromium). [View successful CI run](https://github.com/Crowley0901/DataFlow/actions/runs/52423472502).
 
 [Architecture, setup and limitations](https://github.com/Crowley0901/DataFlow/tree/v2/pipeline-workbench/v2#architecture) · [Source code](https://github.com/Crowley0901/DataFlow/tree/v2/pipeline-workbench/v2) · [Browser captures](https://github.com/Crowley0901/DataFlow/tree/v2/pipeline-workbench/v2/docs/screenshots) · [Development pull request](https://github.com/Crowley0901/DataFlow/pull/1)
 
