@@ -4,7 +4,8 @@
 
 .schedule-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:12px} #schedule-form input{width:100%;min-width:0;box-sizing:border-box;font:inherit;padding:.6rem;border:1px solid #c5cdd7;border-radius:6px;background:var(--surface,#fff);color:inherit} #schedule-form .actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px} #schedules button{margin:2px} #schedule-status{overflow-wrap:anywhere}
 
-#publish-key-field{border:1px solid var(--border,#cbd5e1);border-radius:8px;margin:12px 0;padding:12px}
+#publish-target{width:100%;min-width:0;font:inherit;border:1px solid #aebfc0;border-radius:7px;color:#17343b;background:#fcfefe;padding:10px;min-height:44px}
+#publish-key-field{min-width:0;border:1px solid var(--border,#cbd5e1);border-radius:8px;margin:12px 0;padding:12px}
 #publish-keys{display:flex;flex-wrap:wrap;gap:8px 16px}
 #publish-keys label{display:flex;gap:6px;align-items:center;margin:0;overflow-wrap:anywhere}
 #publish-keys input{width:auto;min-width:auto;margin:0}

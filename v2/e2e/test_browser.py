@@ -172,6 +172,7 @@ class BrowserTests(unittest.TestCase):
         expect(page.locator("#gate")).to_have_text("Gate passed")
         expect(page.locator("#publish-submit")).to_be_enabled()
         page.get_by_label("Target name").fill("browser_sales")
+        self.assertGreaterEqual(page.get_by_label("Target name").bounding_box()["height"],44)
         page.get_by_label("Publication mode").select_option("merge")
         page.get_by_label("order_id",exact=True).check()
         page.get_by_role("button",name="Publish verified run").click()
