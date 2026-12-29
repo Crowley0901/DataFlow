@@ -171,6 +171,10 @@ History is indexed in local SQLite. The verify command checks manifest and artif
 
 ### Transactional destination (alpha 7)
 
+![Verified business-key publication history](docs/screenshots/publication.png)
+
+Capture from [passing Chromium workflows](https://github.com/Crowley0901/DataFlow/actions/runs/52423915113) using fictional records.
+
 After a passing run, explicitly publish the clean artifact to a dedicated local database. Choose append for snapshot history or merge for keyed current-state tables.
 
 ```sh
