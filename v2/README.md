@@ -115,7 +115,7 @@ python -m pip install -r requirements-ui.txt -r "$DF_ENTERPRISE_ROOT/requirement
 python -m unittest discover -s integration_tests -v
 ```
 
-The example files can be regenerated with `python integration_tests/exports.py` using those same pinned sources. The producer-backed tests are separate from the normal local engine suite so stand-alone DataFlow users do not need the other repositories.
+The example files can be regenerated with `python integration_tests/exports.py` using those same pinned sources. The producer-backed tests are separate from the normal local engine suite so stand-alone DataFlow users do not need the other repositories. [Reverification against the current Alpha 8 / Alpha 9 producers](https://github.com/Crowley0901/DataFlow/actions/runs/52603609233) passed all 116 checks, including the four producer-backed integration cases.
 
 ## Verified operational analytics (alpha 9)
 
