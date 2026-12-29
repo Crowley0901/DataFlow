@@ -1,6 +1,6 @@
 # DataFlow v2 | Pipeline Workbench
 
-**Alpha 6 — visual contract editor, local browser workbench, transactional destination and managed interval schedules.** A portfolio project extending the original Streamlit data explorer into a reusable, testable data-processing engine. The original live demo remains on the repository's main branch.
+**Alpha 7 — verified business-key publication, local browser workbench, visual contract editor and managed interval schedules.** A portfolio project extending the original Streamlit data explorer into a reusable, testable data-processing engine. The original live demo remains on the repository's main branch.
 
 ## Verified browser screenshots (alpha 4)
 
@@ -101,7 +101,7 @@ python -m pip install -r requirements-ui.txt
 python -m flow.web
 ```
 
-Open http://127.0.0.1:8765. The workspace opens with the bundled fictional CSV and contract. Edit the JSON, validate its schema, select a matching file and run the pipeline. The result displays gate status, record disposition, per-rule failure counts and transformation trace. Run history supports verified artifact review and side-by-side metric deltas between two runs of the same pipeline (including a warning when the contract changes). The schedule panel shows operational status without exposing full paths. Browser-managed schedules store an immutable copy of the current validated contract and a source filename restricted to the configured input root. Create, pause, resume, execute up to five due tasks, and review attempt history in the workbench. CLI schedules remain read-only in the browser; the external CLI worker can execute both types. No automatic background worker is installed. Destination publication and abandoned-claim recovery remain CLI-only. A schedule name cannot be reused or edited; create a new name for a changed contract.
+Open http://127.0.0.1:8765. The workspace opens with the bundled fictional CSV and contract. Edit the JSON, validate its schema, select a matching file and run the pipeline. The result displays gate status, record disposition, per-rule failure counts and transformation trace. Run history supports verified artifact review and side-by-side metric deltas between two runs of the same pipeline (including a warning when the contract changes). The schedule panel shows operational status without exposing full paths. Browser-managed schedules store an immutable copy of the current validated contract and a source filename restricted to the configured input root. Create, pause, resume, execute up to five due tasks, and review attempt history in the workbench. CLI schedules remain read-only in the browser; the external CLI worker can execute both types. No automatic background worker is installed. Verified destination publication is available in the browser; abandoned-claim recovery remains CLI-only. A schedule name cannot be reused or edited; create a new name for a changed contract.
 
 Set `DF_INPUT_ROOT` to a dedicated directory containing trusted local data files, and `DF_WORKSPACE` to the desired history/artifact directory. Only regular CSV, XLSX and SQLite files directly inside the input directory are selectable; symlinks, traversal and mismatched file types are refused. No arbitrary upload or file-view endpoint is offered. Keep your data and workspace private.
 
@@ -167,22 +167,28 @@ All files are written under `workspace/runs/RUN_ID/`.
 
 History is indexed in local SQLite. The verify command checks manifest and artifact hashes against the catalog. This detects accidental corruption; it is not a signed or tamper-proof audit log. A process crash between directory publication and history insertion may leave an orphan folder. Compare checks both runs first and flags configuration changes; a changed ruleset makes quality deltas less directly comparable.
 
-**Privacy:** runs are local and contain raw data. Do not commit your workspace or upload private datasets to the portfolio. Raw CSV is for machine consumption: spreadsheet applications can interpret formula-like values. Use the escaped HTML summary for safe review; sanitize untrusted data before importing into spreadsheets. The engine does not upload or automatically publish files; the alpha 2 publish command is an explicit local action. A failed gate still writes review artifacts.
+**Privacy:** runs are local and contain raw data. Do not commit your workspace or upload private datasets to the portfolio. Raw CSV is for machine consumption: spreadsheet applications can interpret formula-like values. Use the escaped HTML summary for safe review; sanitize untrusted data before importing into spreadsheets. The engine does not upload or automatically publish files; publication is an explicit local action. A failed gate still writes review artifacts.
 
-### Transactional destination (alpha 2)
+### Transactional destination (alpha 7)
 
-After a passing run, explicitly publish the clean artifact to a dedicated local database. This is an append-only snapshot destination, not a business-key upsert or replacement.
+After a passing run, explicitly publish the clean artifact to a dedicated local database. Choose append for snapshot history or merge for keyed current-state tables.
 
 ```sh
-python -m flow publish RUN_ID --destination destination.sqlite3 --target sales
+python -m flow publish RUN_ID --destination destination.sqlite3 --target sales_snapshots
+python -m flow publish RUN_ID --destination destination.sqlite3 --target sales_current --mode merge --key order_id
+python -m flow publication-history --destination destination.sqlite3 --target sales_current
 ```
 
 - The command verifies artifacts against the run catalog and refuses a failed gate.
 - Creates managed table `df_sales`; all data columns are text, with source-record and run-ID lineage. A schema change requires a new target.
 - The rows and publication catalog are committed in a single SQLite transaction; failure rolls back both.
 - The same logical source and configuration, targeting the same table with the same clean artifact checksum, replay the original publication instead of appending duplicates. A different output for the same fingerprint is refused.
-- A new source fingerprint appends a new snapshot, even if some business keys overlap. Do not mistake snapshot history for a reconciled inventory.
-- Existing unrelated databases are refused; use a dedicated destination outside the run workspace. A failed first initialization can leave an empty file; inspect it and choose a new filename. This alpha is local/trusted-input only; checksums are not signatures, and simultaneous modification of local artifact files is unsupported.
+- Append mode records a new snapshot for each new source/config fingerprint. Merge mode requires 1–8 exact output column names as ordered business keys. Blank or duplicate keys reject the entire transaction. Existing keys update their values and latest lineage; new keys insert rows. Missing keys are not deleted. Key values are exact case-sensitive text; equal values with different formatting are different keys.
+- Mode, ordered key columns and schema are immutable per target. Publication history records inserted/updated counts and the original run; replay never rewinds a newer publication. The most recently committed different source/config wins, not a timestamp extracted from the data.
+- Existing v1 destination catalogs upgrade in a single transaction, preserving append targets and history (legacy timestamps remain unknown). Older clients refuse upgraded catalogs.
+- Existing unrelated databases are refused; use a dedicated destination outside the run artifact directory and history database. A failed first CLI initialization can leave an empty file; inspect it and choose a new filename. This alpha is local/trusted-input only; checksums are not signatures, and simultaneous modification of local artifact files is unsupported.
+
+**Browser workflow:** select a passing stored run, use the verified output schema to select business keys, enter a target name and explicitly publish. The managed destination is `DF_WORKSPACE/managed-publications.sqlite3` (no arbitrary path input; symlinks and hard links refused). The first 100 targets are listed, with paginated publication history, current record counts and inserted/updated counts. A failed first managed initialization can be retried if the destination is an empty file. Use the CLI for independent destinations or targets beyond the browser list. The workbench is loopback-only and intended for trusted local users.
 
 [Alpha 1 CI](https://github.com/Crowley0901/DataFlow/actions/runs/51396573963) verified 28 tests and the sample pipeline. [Alpha 2 CI](https://github.com/Crowley0901/DataFlow/actions/runs/51399184461) passed 37 tests plus sample publication and replay checks.
 
@@ -227,4 +233,4 @@ The same CI run passed nine workbench API/security integration tests and two Chr
 
 [Alpha.5 GitHub Actions](https://github.com/Crowley0901/DataFlow/actions/runs/52401416796) passed 51 engine tests, 11 workbench API/security tests and three Chromium workflows. The editor tests exercise draft cancellation, ordering, rule creation, invalid gate rejection, corrected validation feedback, decimal preservation, execution and mobile layout.
 
-Next milestones: configurable destination merge policies, schedule editing/versioning and richer audit export. This alpha is a local single-process pipeline, not a distributed ETL platform or production service.
+Next milestones: schedule editing/versioning, richer audit export and configurable retained history. This alpha is a local single-process pipeline, not a distributed ETL platform or production service.

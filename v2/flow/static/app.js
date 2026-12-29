@@ -72,6 +72,7 @@ async function refresh(){
     button.addEventListener("click",()=>loadRun(r.id));return button;
   }],"No runs yet. Your pipeline results will appear here.");
   selectRuns(data);
+  await selectPublicationRuns(data);
   const schedules=await api("/api/schedules");
   table("schedules",schedules,["name","next_due",r=>!r.enabled?"Paused":r.active_status||"Enabled","retry_at",r=>{
     if(!r.managed)return "CLI / other workspace";
@@ -86,6 +87,73 @@ async function refresh(){
     box.append(toggle,history);return box;
   }],"No schedules configured.");
 }
+let publicationBusy=false, schemaRun=null, schemaRequest=0, historyRequest=0, nextPublication=null;
+function publicationControls(){
+  $("publish-key-field").hidden=$("publish-mode").value!=="merge";
+  $("publish-submit").disabled=publicationBusy||!schemaRun||schemaRun!==$("publish-run").value;
+  for(const id of ["publish-run","publish-target","publish-mode","publish-key-field"])$(id).disabled=publicationBusy;
+}
+async function loadPublicationSchema(){
+  const seq=++schemaRequest, run=$("publish-run").value;
+  schemaRun=null;$("publish-keys").replaceChildren();publicationControls();
+  if(!run)return;
+  try{
+    const info=await api("/api/publication-schema/"+encodeURIComponent(run));
+    if(seq!==schemaRequest)return;
+    if(!info.gate_passed)throw new Error("This run is not eligible for publication.");
+    for(const column of info.columns){
+      const input=make("input");input.type="checkbox";input.value=column;
+      const label=make("label");label.append(input,document.createTextNode(column));$("publish-keys").append(label);
+    }
+    schemaRun=run;
+  }catch(e){if(seq===schemaRequest)message("publish-status",e.message,true);}
+  finally{if(seq===schemaRequest)publicationControls();}
+}
+async function selectPublicationRuns(records){
+  if(publicationBusy)return;
+  const sel=$("publish-run"), prior=sel.value, eligible=records.filter(r=>r.gate_passed);
+  sel.replaceChildren(...eligible.map(r=>new Option(r.pipeline+" · "+r.id.slice(0,8),r.id)));
+  if(eligible.some(r=>r.id===prior))sel.value=prior;
+  if(!schemaRun||schemaRun!==sel.value)await loadPublicationSchema();
+}
+async function publicationHistory(before=null){
+  const seq=++historyRequest,target=$("publish-history-target").value;
+  nextPublication=null;$("publish-older").disabled=true;
+  if(!target){$("publish-summary").textContent="No target selected.";table("publish-history",[],["published_at","run_id","records","inserted","updated"]);return;}
+  const params=new URLSearchParams({limit:"15"});if(before!==null)params.set("before",before);
+  try{
+    const result=await api("/api/publications/"+encodeURIComponent(target)+"?"+params);
+    if(seq!==historyRequest)return;
+    $("publish-summary").textContent=result.target+" · "+result.mode+" · "+result.current_rows+" current records"+(result.keys.length?" · Keys: "+result.keys.join(", "):"");
+    table("publish-history",result.items,[r=>r.published_at||"Legacy",r=>r.run_id.slice(0,12),"records","inserted","updated"]);
+    nextPublication=result.next_before;$("publish-older").disabled=nextPublication===null;
+  }catch(e){if(seq===historyRequest){$("publish-summary").textContent="History unavailable.";table("publish-history",[],["published_at","run_id","records","inserted","updated"]);message("publish-status",e.message,true);}}
+}
+async function publicationTargets(preferred=null){
+  const rows=await api("/api/publications"),sel=$("publish-history-target"),prior=preferred||sel.value;
+  sel.replaceChildren(...rows.map(r=>new Option(r.target+" · "+r.mode,r.target)));
+  if(rows.some(r=>r.target===prior))sel.value=prior;
+  await publicationHistory();
+}
+$("publish-run").addEventListener("change",loadPublicationSchema);
+$("publish-mode").addEventListener("change",publicationControls);
+$("publish-history-target").addEventListener("change",()=>publicationHistory());
+$("publish-older").addEventListener("click",()=>publicationHistory(nextPublication));
+$("publish-refresh").addEventListener("click",()=>publicationTargets().catch(e=>message("publish-status",e.message,true)));
+$("publish-form").addEventListener("submit",async event=>{
+  event.preventDefault();if(publicationBusy||!schemaRun||schemaRun!==$("publish-run").value)return;
+  const mode=$("publish-mode").value,target=$("publish-target").value;
+  const keys=mode==="merge"?[...$("publish-keys").querySelectorAll("input:checked")].map(el=>el.value):[];
+  if(mode==="merge"&&(keys.length<1||keys.length>8)){message("publish-status","Select 1–8 business keys.",true);return;}
+  const request={run_id:schemaRun,target,mode,keys};
+  publicationBusy=true;publicationControls();message("publish-status","Publishing verified run…");
+  try{
+    const result=await api("/api/publications",request);
+    message("publish-status",result.replayed?"Already published — no changes.":`Published: ${result.inserted} inserted, ${result.updated} updated.`);
+    await publicationTargets(target.toLowerCase());
+  }catch(e){message("publish-status",e.message,true);}
+  finally{publicationBusy=false;publicationControls();}
+});
 let scheduleBusy=false, selectedSchedule=null;
 async function scheduleHistory(name){
   const rows=await api("/api/schedules/"+encodeURIComponent(name)+"/history");
@@ -156,5 +224,6 @@ $("compare").addEventListener("click",async()=>{
     if(!s.sources.length)$("source").append(new Option("No supported local files",""));
     $("definition").value=example;
     await refresh();
+    await publicationTargets();
   }catch(e){message("editorStatus",e.message,true);}
 })();

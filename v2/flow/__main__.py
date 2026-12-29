@@ -9,7 +9,7 @@ from pydantic import ValidationError
 from .engine import run
 from .source import DataError,load_source
 from .store import Store
-from .destination import publish
+from .destination import publish,publication_history
 from .schedule import Scheduler,load_pipeline,timestamp
 
 def parser():
@@ -33,6 +33,13 @@ def parser():
     destination.add_argument("run_id")
     destination.add_argument("--destination",required=True)
     destination.add_argument("--target",required=True)
+    destination.add_argument("--mode",choices=("append","merge"),default="append")
+    destination.add_argument("--key",action="append",default=[],help="Exact business-key column; repeat for a composite key.")
+    publications=sub.add_parser("publication-history",help="Inspect destination publication history without changing the database.")
+    publications.add_argument("--destination",required=True)
+    publications.add_argument("--target",required=True)
+    publications.add_argument("--limit",type=int,default=50)
+    publications.add_argument("--before",type=int)
     add=sub.add_parser("schedule-add",help="Register a named local interval schedule.")
     add.add_argument("name")
     add.add_argument("--pipeline",required=True)
@@ -78,6 +85,9 @@ def main(argv=None):
                   **{k:result.report[k] for k in ("input_rows","clean_rows","rejected_rows","dropped_rows","warning_rows","gate_passed")},
                   "report_html":str(Path(saved["path"])/"report.html")})
             return 0 if result.report["gate_passed"] else 3
+        if args.command=="publication-history":
+            emit(publication_history(args.destination,args.target,limit=args.limit,before=args.before))
+            return 0
         store=Store(args.workspace)
         if args.command.startswith("schedule-") or args.command=="run-due":
             scheduler=Scheduler(store)
@@ -108,7 +118,7 @@ def main(argv=None):
         elif args.command=="compare":
             emit(store.compare(args.before,args.after))
         elif args.command=="publish":
-            emit(publish(store,args.run_id,args.destination,args.target))
+            emit(publish(store,args.run_id,args.destination,args.target,mode=args.mode,keys=args.key))
         return 0
     except ValidationError as exc:
         # Print validation location/messages, not arbitrary source cell data.

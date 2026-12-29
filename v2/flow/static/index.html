@@ -26,6 +26,17 @@
 <div class="compare"><div><label for="before">Baseline run</label><select id="before"></select></div><div><label for="after">Comparison run</label><select id="after"></select></div><button id="compare" class="secondary">Compare verified runs</button></div>
 <div id="comparison" role="status" aria-live="polite" class="message"></div>
 </section>
+<section class="panel" aria-labelledby="publishTitle">
+<div class="sectiontop"><div><h2 id="publishTitle">Verified publication</h2><p>Write a passing run to a dedicated local SQLite destination. Existing targets preserve their schema and publication policy.</p></div></div>
+<form id="publish-form">
+<div class="schedule-fields"><div><label for="publish-run">Passing run</label><select id="publish-run"></select></div><div><label for="publish-target">Target name</label><input id="publish-target" required pattern="[A-Za-z][A-Za-z0-9_]{0,47}" maxlength="48" placeholder="sales_rollup"></div><div><label for="publish-mode">Publication mode</label><select id="publish-mode"><option value="append">Append</option><option value="merge">Merge by business key</option></select></div></div>
+<fieldset id="publish-key-field" hidden><legend>Business keys (select in output column order)</legend><div id="publish-keys"></div><p class="hint">Exact nonblank key values; duplicate keys reject the entire publication. Merge updates matching records and never deletes absent keys.</p></fieldset>
+<div class="actions"><button id="publish-submit" type="submit" class="primary" disabled>Publish verified run</button></div>
+</form><p id="publish-status" role="status" class="message"></p>
+<div class="sectiontop"><div><h3>Publication history</h3><p id="publish-summary">No target selected.</p></div><button id="publish-refresh" class="secondary">Refresh targets</button></div>
+<label for="publish-history-target">Managed target</label><select id="publish-history-target"></select><div class="tablewrap"><table><thead><tr><th>UTC time</th><th>Run</th><th>Records</th><th>Inserted</th><th>Updated</th></tr></thead><tbody id="publish-history"></tbody></table></div>
+<button id="publish-older" class="secondary" disabled>Older publications</button>
+</section>
 <section class="panel" aria-labelledby="scheduleTitle">
 <div class="sectiontop"><div><h2 id="scheduleTitle">Scheduled pipelines</h2><p>Save the current contract and selected source as an immutable schedule. Run due tasks manually here or via an external CLI timer.</p></div></div>
 <form id="schedule-form">

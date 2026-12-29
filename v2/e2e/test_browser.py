@@ -163,3 +163,25 @@ class BrowserTests(unittest.TestCase):
         if os.environ.get("DF_SCREENSHOTS"):
             out=Path(os.environ["DF_SCREENSHOTS"]);out.mkdir(parents=True,exist_ok=True)
             page.locator("#schedule-form").screenshot(path=str(out/"schedule-form.png"))
+
+    def test_05_verified_publication(self):
+        page=self.browser.new_page(viewport={"width":1440,"height":1000});self.addCleanup(page.close)
+        errors=[];page.on("pageerror",lambda exc:errors.append(str(exc)))
+        page.goto(self.url);expect(page.locator("#source")).to_have_value("sales_dirty.csv")
+        page.get_by_role("button",name="Run pipeline").click()
+        expect(page.locator("#gate")).to_have_text("Gate passed")
+        expect(page.locator("#publish-submit")).to_be_enabled()
+        page.get_by_label("Target name").fill("browser_sales")
+        page.get_by_label("Publication mode").select_option("merge")
+        page.get_by_label("order_id",exact=True).check()
+        page.get_by_role("button",name="Publish verified run").click()
+        expect(page.locator("#publish-status")).to_have_text("Published: 10 inserted, 0 updated.")
+        expect(page.locator("#publish-summary")).to_contain_text("10 current records")
+        expect(page.locator("#publish-history")).to_contain_text("10")
+        page.get_by_role("button",name="Publish verified run").click()
+        expect(page.locator("#publish-status")).to_have_text("Already published — no changes.")
+        self.assertEqual(page.locator("#publish-history tr").count(),1)
+        if os.environ.get("DF_SCREENSHOTS"):
+            out=Path(os.environ["DF_SCREENSHOTS"]);out.mkdir(parents=True,exist_ok=True)
+            page.locator("section[aria-labelledby=publishTitle]").screenshot(path=str(out/"publication.png"))
+        self.assertFalse(errors)

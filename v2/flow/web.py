@@ -1,10 +1,12 @@
 """Local-only browser workbench. Not a public upload or multi-user service."""
+import csv
 import json
 import os
 import sqlite3
 from pathlib import Path
+from typing import Annotated, Literal
 
-from fastapi import FastAPI, Request, HTTPException
+from fastapi import FastAPI, Request, HTTPException, Query
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
@@ -14,6 +16,7 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 from . import __version__
 from .config import Pipeline
 from .engine import run
+from .destination import publish, publication_history, publication_targets
 from .schedule import Scheduler, managed_source, SOURCE_EXTENSIONS, timestamp
 from .source import load_source, DataError
 from .store import Store
@@ -45,6 +48,13 @@ class DueRequest(BaseModel):
 class Definition(BaseModel):
     model_config = ConfigDict(extra="forbid")
     definition: str = Field(min_length=2,max_length=256*1024)
+
+class PublicationRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    run_id: str = Field(pattern=r"^[a-f0-9]{32}$")
+    target: str = Field(pattern=r"^[A-Za-z][A-Za-z0-9_]{0,47}$")
+    mode: Literal["append","merge"] = "append"
+    keys: list[Annotated[str,Field(min_length=1,max_length=128)]] = Field(default_factory=list,max_length=8)
 
 def contract(definition):
     if len(definition.encode("utf-8")) > 256*1024:
@@ -149,6 +159,32 @@ def create_app(workspace=None, input_root=None, *, testing=False):
     @app.get("/api/compare")
     def compare(before:str,after:str):
         return store.compare(before,after)
+
+    def destination():
+        path=store.root.resolve()/"managed-publications.sqlite3"
+        if path.is_symlink() or (path.exists() and (not path.is_file() or path.stat().st_nlink!=1)):
+            raise DataError("Managed destination must be a regular, unlinked workspace file.")
+        return path
+
+    @app.get("/api/publication-schema/{run_id}")
+    def publication_schema(run_id:str):
+        store.verify(run_id)
+        with (store.runs/run_id/"clean.csv").open(encoding="utf-8",newline="") as f:
+            fields=next(csv.reader(f),None)
+        if not fields or fields[0]!="__source_record":raise DataError("Unexpected clean artifact schema.")
+        return {"run_id":run_id,"columns":fields[1:],"gate_passed":bool(store.get(run_id)["gate_passed"])}
+
+    @app.get("/api/publications")
+    def targets():
+        return publication_targets(destination())
+
+    @app.get("/api/publications/{target}")
+    def publications(target:str,limit:int=Query(50,ge=1,le=100),before:int|None=Query(None,ge=1,le=2**63-1)):
+        return publication_history(destination(),target,limit=limit,before=before)
+
+    @app.post("/api/publications",status_code=201)
+    def publish_run(body:PublicationRequest):
+        return publish(store,body.run_id,destination(),body.target,mode=body.mode,keys=body.keys,allow_empty=True)
 
     @app.get("/api/schedules")
     def schedules():

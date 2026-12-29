@@ -1,4 +1,6 @@
 import json
+import os
+import sqlite3
 import shutil
 import tempfile
 import unittest
@@ -170,6 +172,78 @@ class WorkbenchTests(unittest.TestCase):
         self.assertEqual(self.client.get("/api/schedules").json(),[])
         self.assertEqual(self.client.post("/api/schedules/run-due",json={}).status_code,403)
         self.assertEqual(self.client.post("/api/schedules/run-due",headers=HEADER,json={"limit":100}).status_code,422)
+
+    def publication(self,run,**kwargs):
+        body={"run_id":run,"target":"sales","mode":"merge","keys":["order_id"]}
+        body.update(kwargs)
+        return self.client.post("/api/publications",headers=HEADER,json=body)
+
+    def test_publication_merge_and_replay_history(self):
+        a=self.run_sample().json()["run_id"]
+        schema=self.client.get("/api/publication-schema/"+a).json()
+        self.assertIn("order_id",schema["columns"])
+        self.assertTrue(schema["gate_passed"])
+        self.assertEqual(self.client.get("/api/publications").json(),[])
+        first=self.publication(a)
+        self.assertEqual(first.status_code,201,first.text)
+        self.assertEqual((first.json()["inserted"],first.json()["updated"]),(10,0))
+        source=self.input/"sales_dirty.csv"
+        source.write_text(source.read_text().replace("29.90","30.90"))
+        b=self.run_sample().json()["run_id"]
+        result=self.publication(b).json()
+        self.assertEqual((result["inserted"],result["updated"]),(0,10))
+        self.assertTrue(self.publication(a).json()["replayed"])
+        self.assertEqual(self.client.get("/api/publications").json(),[{"target":"sales","mode":"merge","keys":["order_id"]}])
+        page=self.client.get("/api/publications/sales",params={"limit":1}).json()
+        self.assertEqual(page["current_rows"],10)
+        self.assertEqual(page["items"][0]["run_id"],b)
+        older=self.client.get("/api/publications/sales",params={"before":page["next_before"]}).json()
+        self.assertEqual(older["items"][0]["run_id"],a)
+        with sqlite3.connect(self.workspace/"managed-publications.sqlite3") as conn:
+            self.assertEqual(conn.execute("SELECT amount FROM df_sales WHERE order_id='S100'").fetchone(),("30.90",))
+
+    def test_publication_guard_and_no_arbitrary_destination(self):
+        a=self.run_sample().json()["run_id"]
+        body={"run_id":a,"target":"sales"}
+        self.assertEqual(self.client.post("/api/publications",json=body).status_code,403)
+        self.assertEqual(self.client.post("/api/publications",headers={**HEADER,"Origin":"https://invalid.example"},json=body).status_code,403)
+        self.assertEqual(self.publication(a,destination="../outside.db").status_code,422)
+        self.assertEqual(self.publication(a,target="../outside").status_code,422)
+        self.assertEqual(self.publication(a,keys=[]).status_code,400)
+        self.assertFalse((self.workspace/"managed-publications.sqlite3").exists())
+
+    def test_failed_gate_and_tampered_artifacts_never_publish(self):
+        strict=json.loads(self.definition);strict["gate"]["max_rejected_fraction"]="0"
+        failed=self.run_sample(json.dumps(strict)).json()["run_id"]
+        self.assertFalse(self.client.get("/api/publication-schema/"+failed).json()["gate_passed"])
+        self.assertEqual(self.publication(failed).status_code,400)
+        a=self.run_sample().json()["run_id"]
+        (self.workspace/"runs"/a/"clean.csv").write_text("tampered")
+        self.assertEqual(self.client.get("/api/publication-schema/"+a).status_code,400)
+        self.assertEqual(self.publication(a).status_code,400)
+        self.assertFalse((self.workspace/"managed-publications.sqlite3").exists())
+
+    def test_publication_failed_initial_transaction_can_retry(self):
+        a=self.run_sample().json()["run_id"]
+        self.assertEqual(self.publication(a,keys=["region"]).status_code,400)
+        self.assertEqual(self.client.get("/api/publications").json(),[])
+        self.assertEqual(self.publication(a).status_code,201)
+        self.assertEqual(self.publication(a,mode="append",keys=[]).status_code,400)
+
+    def test_managed_destination_rejects_links_and_unrelated_database(self):
+        a=self.run_sample().json()["run_id"]
+        outside=Path(self.temp.name)/"outside.db"
+        with sqlite3.connect(outside) as conn:conn.execute("CREATE TABLE existing (id INT)")
+        dest=self.workspace/"managed-publications.sqlite3"
+        dest.symlink_to(outside)
+        self.assertEqual(self.publication(a).status_code,400)
+        self.assertEqual(self.client.get("/api/publications").status_code,400)
+        dest.unlink();os.link(outside,dest)
+        self.assertEqual(self.publication(a).status_code,400)
+        dest.unlink();shutil.copy(outside,dest)
+        self.assertEqual(self.publication(a).status_code,400)
+        with sqlite3.connect(dest) as conn:
+            self.assertEqual(conn.execute("SELECT name FROM sqlite_master").fetchall(),[("existing",)])
 
 if __name__=="__main__":
     unittest.main()
