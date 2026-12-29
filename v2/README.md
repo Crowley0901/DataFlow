@@ -103,8 +103,8 @@ Replace the run IDs with the values printed by the run commands. For real data, 
 
 The dedicated CI job checks out exact producer commits and invokes their real authenticated API endpoints against isolated databases with fictional data. It verifies the exported records against the bundled examples, reconciles sales/returns with the Enterprise Manager JSON report, tests a negative return-only day, and matches SLA breaches and current ticket counts against SmartDesk's metrics API. Both streams publish into separate managed tables in one SQLite database; retries and replay are tested.
 
-- Enterprise Manager: [pinned producer](https://github.com/Crowley0901/EnterpriseManager/tree/8541c97b3bd8008210ef8b19faf53987945d8d44/v2)
-- SmartDesk: [pinned producer](https://github.com/Crowley0901/SmartDesk/tree/4d31235bf94de8b13c60d6c84c5ac1f058b8d98a/v2)
+- Enterprise Manager: [pinned producer](https://github.com/Crowley0901/EnterpriseManager/tree/62959707c659d8fd0b90bf80b52dbba23cfeb367/v2)
+- SmartDesk: [pinned producer](https://github.com/Crowley0901/SmartDesk/tree/5efacd6571cbc18dfd688b43dc649cedefb37835/v2)
 
 To run locally, clone those versions beside the DataFlow repository, then from DataFlow's v2 directory (POSIX shell):
 

@@ -89,14 +89,14 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: Crowley0901/EnterpriseManager
-          ref: '8541c97b3bd8008210ef8b19faf53987945d8d44'
+          ref: '62959707c659d8fd0b90bf80b52dbba23cfeb367'
           path: upstream/EnterpriseManager
           persist-credentials: false
       - name: Checkout pinned SmartDesk producer
         uses: actions/checkout@v4
         with:
           repository: Crowley0901/SmartDesk
-          ref: '4d31235bf94de8b13c60d6c84c5ac1f058b8d98a'
+          ref: '5efacd6571cbc18dfd688b43dc649cedefb37835'
           path: upstream/SmartDesk
           persist-credentials: false
       - uses: actions/setup-python@v5
