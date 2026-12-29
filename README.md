@@ -6,15 +6,15 @@ A portfolio project for inspecting, validating, visualizing, and cleaning tabula
 
 ## Latest engineering milestone — v2
 
-**[DataFlow 2.0 — Pipeline Workbench](https://github.com/Crowley0901/DataFlow/tree/v2/pipeline-workbench/v2)** · Alpha 8, separate local development application.
+**[DataFlow 2.0 — Pipeline Workbench](https://github.com/Crowley0901/DataFlow/tree/v2/pipeline-workbench/v2)** · Alpha 9, separate local development application.
 
 Declarative ETL, typed data contracts, quality gates, quarantine, verified artifacts, transactional SQLite publication, a visual editor and managed interval schedules with retries and history.
 
-New in Alpha 8: exact source-schema and timezone-aware timestamp checks, Enterprise Manager operations and SmartDesk SLA CSV contracts, example selection and pinned producer-to-warehouse integration tests. Verified append and keyed merge publication preserve lineage and replay protection.
+New in Alpha 9: a verified operational dashboard reconciles sales, returns, expenses, receipts and SLA performance against the original published records, with separate time scopes and exact lineage. The engine retains exact producer schemas, durable schedules and transactional append/keyed merge publication.
 
-**Verification:** 99 passing checks (69 engine, 21 workbench/API, 6 Chromium, 3 producer-backed integration). [View successful CI run](https://github.com/Crowley0901/DataFlow/actions/runs/52559490000).
+**Verification:** 116 passing checks (82 engine, 23 workbench/API, 7 Chromium, 4 producer-backed integration). [View successful CI run](https://github.com/Crowley0901/DataFlow/actions/runs/52568644422).
 
-[Operational data interoperability](https://github.com/Crowley0901/DataFlow/tree/v2/pipeline-workbench/v2#operational-data-interoperability-alpha-8) · [Architecture, setup and limitations](https://github.com/Crowley0901/DataFlow/tree/v2/pipeline-workbench/v2#architecture) · [Source code](https://github.com/Crowley0901/DataFlow/tree/v2/pipeline-workbench/v2) · [Browser captures](https://github.com/Crowley0901/DataFlow/tree/v2/pipeline-workbench/v2/docs/screenshots) · [Verified publication capture](https://github.com/Crowley0901/DataFlow/blob/130a79479ec6a558b0b8caac92e3b3ebb19ab9bf/v2/docs/screenshots/publication.png) · [Development pull request](https://github.com/Crowley0901/DataFlow/pull/1)
+[Verified operational analytics](https://github.com/Crowley0901/DataFlow/tree/v2/pipeline-workbench/v2#verified-operational-analytics-alpha-9) · [Dashboard capture](https://github.com/Crowley0901/DataFlow/blob/f0d5accd3bd5ea466e182740c364ce91d399729b/v2/docs/screenshots/operational-analytics.png) · [Operational data interoperability](https://github.com/Crowley0901/DataFlow/tree/v2/pipeline-workbench/v2#operational-data-interoperability-alpha-8) · [Architecture, setup and limitations](https://github.com/Crowley0901/DataFlow/tree/v2/pipeline-workbench/v2#architecture) · [Source code](https://github.com/Crowley0901/DataFlow/tree/v2/pipeline-workbench/v2) · [Browser captures](https://github.com/Crowley0901/DataFlow/tree/v2/pipeline-workbench/v2/docs/screenshots) · [Verified publication capture](https://github.com/Crowley0901/DataFlow/blob/130a79479ec6a558b0b8caac92e3b3ebb19ab9bf/v2/docs/screenshots/publication.png) · [Development pull request](https://github.com/Crowley0901/DataFlow/pull/1)
 
 ![DataFlow 2.0 — Pipeline Workbench verified browser capture using fictional records](https://raw.githubusercontent.com/Crowley0901/DataFlow/v2/pipeline-workbench/v2/docs/screenshots/workbench.png)
 
