@@ -225,6 +225,8 @@ Replace `OCCURRENCE_UTC` with the `due` value shown in schedule history. The exe
 
 ## Verification and roadmap
 
+[Alpha.7 GitHub Actions](https://github.com/Crowley0901/DataFlow/actions/runs/52423472502) verified 62 engine tests, 20 workbench API/security tests and five Chromium workflows (87 distinct checks). New coverage includes keyed inserts/updates, composite keys, immutability of target policies, duplicate/blank key rollback, legacy destination migration, replay after newer publications, destination isolation and browser publication history.
+
 [Alpha.4 GitHub Actions](https://github.com/Crowley0901/DataFlow/actions/runs/52397718766) passed all 51 engine tests (including the deduplication trace regression), covering parsing, transformations, contracts, gates, publication, scheduling, concurrent claims, replay, retries, transactional recovery and CLI behavior. The workflow also validates the sample artifacts and CLI smoke checks.
 
 The same CI run passed nine workbench API/security integration tests and two Chromium workflows for execution, verified history, quality comparison and mobile layout. The latest captures include the corrected count of removed records and readable quality percentages.
