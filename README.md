@@ -4,6 +4,20 @@ A portfolio project for inspecting, validating, visualizing, and cleaning tabula
 
 **[Launch the live DataFlow demo](https://dataflow-8vegbzynsmcexdzukkvqr4.streamlit.app)** · Uses synthetic sample data by default.
 
+## Latest engineering milestone — v2
+
+**[DataFlow 2.0 — Pipeline Workbench](https://github.com/Crowley0901/DataFlow/tree/v2/pipeline-workbench/v2)** · Alpha 6, separate local development application.
+
+Declarative ETL, typed data contracts, quality gates, quarantine, verified artifacts, transactional SQLite publication, a visual editor and managed interval schedules with retries and history.
+
+**Verification:** 70 passing checks (51 engine, 15 workbench/API, 4 Chromium). [View successful CI run](https://github.com/Crowley0901/DataFlow/actions/runs/52412270708).
+
+[Architecture, setup and limitations](https://github.com/Crowley0901/DataFlow/tree/v2/pipeline-workbench/v2#architecture) · [Source code](https://github.com/Crowley0901/DataFlow/tree/v2/pipeline-workbench/v2) · [Browser captures](https://github.com/Crowley0901/DataFlow/tree/v2/pipeline-workbench/v2/docs/screenshots) · [Development pull request](https://github.com/Crowley0901/DataFlow/pull/1)
+
+![DataFlow 2.0 — Pipeline Workbench verified browser capture using fictional records](https://raw.githubusercontent.com/Crowley0901/DataFlow/v2/pipeline-workbench/v2/docs/screenshots/workbench.png)
+
+The live demonstration above is v1. The newer alpha remains local-only and has not been deployed as a production service.
+
 ## Workflow
 
 1. Select the built-in synthetic sales dataset or upload CSV/XLSX (first sheet).
