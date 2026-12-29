@@ -1,6 +1,6 @@
 # DataFlow v2 | Pipeline Workbench
 
-**Alpha 8 — cross-project CSV contracts, verified business-key publication, local browser workbench and managed interval schedules.** A portfolio project extending the original Streamlit data explorer into a reusable, testable data-processing engine. The original live demo remains on the repository's main branch.
+**Alpha 9 — reconciled operational analytics, cross-project CSV contracts, verified business-key publication and managed interval schedules.** A portfolio project extending the original Streamlit data explorer into a reusable, testable data-processing engine. The original live demo remains on the repository's main branch.
 
 ## Verified browser screenshots (alpha 4)
 
@@ -40,6 +40,7 @@ flowchart LR
 | `flow/store.py` | Atomic artifact publication, local history, checksums and comparisons |
 | `flow/__main__.py` | CLI commands and exit codes |
 | `flow/destination.py` | Verified, quality-gated publication to dedicated SQLite destinations |
+| `flow/analytics.py` | Read-only provenance validation and reconciled operations/SLA indicators from published snapshots |
 | `flow/schedule.py` | Durable interval schedules, atomic claims, bounded retries and attempt history |
 
 No paid API, cloud account or network connection is required after installation.
@@ -115,6 +116,36 @@ python -m unittest discover -s integration_tests -v
 ```
 
 The example files can be regenerated with `python integration_tests/exports.py` using those same pinned sources. The producer-backed tests are separate from the normal local engine suite so stand-alone DataFlow users do not need the other repositories.
+
+## Verified operational analytics (alpha 9)
+
+The browser workbench now includes **Operational analytics**, with independent financial and incident/SLA cards. Select a compatible managed publication and click **Review operations** or **Review incidents**. To try it with the fictional examples, load the two cross-project contracts, run each pipeline, and publish to separate targets in the local managed destination.
+
+The operations card reports gross sales, returns, net sales, expenses, purchase receipts and transaction counts, plus daily and payment-method breakdowns. It selects one branch and one reporting-period publication, not all historical rows in the target. The three report grains reconcile but are not added together. Amounts are exact signed integer cents in the JSON output and formatted as decimal currency units by the UI; the source exports do not specify a currency. Net sales are not profit.
+
+The incident card reports incident counts by status and team, active critical incidents, and response/resolution breaches. It recomputes the SLA state and overdue duration from each record's deadline, completion time and export clock. The indicators describe the exported authorized/filtered scope, not necessarily the organization's full queue.
+
+### Integrity and snapshots
+
+- The destination is opened read-only, using one SQLite read transaction. No reporting query creates tables or publishes records. The original run workspace is required; all artifact checksums are verified and the selected publication metadata and rows are compared against its clean CSV, with exact source-record lineage.
+- Analytics requires a passing, nonempty source snapshot of no more than 5,000 records without quarantined or dropped rows. Extra, missing, changed or mixed-lineage destination rows block the result instead of yielding partial indicators. This validates local consistency, not cryptographic proof that a source was downloaded from a particular production installation.
+- Operations reports require append mode and compatible ordered columns. Incident snapshots may use append mode for history, or merge mode with exactly the `id` key. Append mode reviews one explicit run (latest by default); the browser lists up to 20 recent publications per compatible target. Merge mode permits only the latest committed publication and only if the entire target equals that source snapshot. If a narrower export leaves older IDs behind, use an independent append target or republish a complete consistent-scope snapshot. Merge does not delete absent records.
+- Financial reconciliation rejects duplicate period/daily/payment metrics, wrong dimensions, missing totals, inconsistent signed net sales or conflicting transaction counts. SLA reconciliation rejects mixed clocks, duplicate IDs and mismatched state/duration values. Source and destination row-level verification does not bypass producer permissions.
+- The cards show distinct reporting intervals and scope. There is no automatic connection to production, no cross-organization aggregation and no assumption that an export contains all business activity.
+
+From the repository's `v2` directory after the publication commands above:
+
+```sh
+# List compatible targets and available recent publications.
+python -m flow analytics --destination operations.sqlite3
+# Verify and report the latest operations publication.
+python -m flow analytics --destination operations.sqlite3 --target operations
+# Select a specific append snapshot (replace RUN_ID with an actual published ID).
+python -m flow analytics --destination operations.sqlite3 --target operations --run-id RUN_ID
+python -m flow analytics --destination operations.sqlite3 --target incidents
+```
+
+Use the original `--workspace PATH` before the subcommand if the publication was created in a different workspace. Browser analytics is limited to the workbench's dedicated managed destination; CLI analytics may read a different dedicated destination with its original history and artifacts.
 
 ## Visual contract editor (alpha 5)
 

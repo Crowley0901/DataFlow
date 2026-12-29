@@ -17,6 +17,7 @@ from . import __version__
 from .config import Pipeline
 from .engine import run
 from .destination import publish, publication_history, publication_targets
+from .analytics import catalog as analytics_catalog, summarize
 from .schedule import Scheduler, managed_source, SOURCE_EXTENSIONS, timestamp
 from .source import load_source, DataError
 from .store import Store
@@ -192,6 +193,14 @@ def create_app(workspace=None, input_root=None, *, testing=False):
     @app.post("/api/publications",status_code=201)
     def publish_run(body:PublicationRequest):
         return publish(store,body.run_id,destination(),body.target,mode=body.mode,keys=body.keys,allow_empty=True)
+
+    @app.get("/api/analytics")
+    def analytics_targets():
+        return analytics_catalog(destination())
+
+    @app.get("/api/analytics/{target}")
+    def analytics_summary(target:str,run_id:str|None=Query(None,pattern=r"^[a-f0-9]{32}$")):
+        return summarize(destination(),Store(store.root,read_only=True),target,run_id)
 
     @app.get("/api/schedules")
     def schedules():

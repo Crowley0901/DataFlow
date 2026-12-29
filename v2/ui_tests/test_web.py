@@ -267,5 +267,43 @@ class WorkbenchTests(unittest.TestCase):
             self.assertIn("Source schema mismatch",failure.text)
         self.assertEqual(len(self.client.get("/api/history").json()),2)
 
+    def test_analytics_summary_is_scoped_to_managed_publication(self):
+        self.assertEqual(self.client.get("/api/analytics").json(),[])
+        self.assertFalse((self.workspace/"managed-publications.sqlite3").exists())
+        for name,target,mode,keys,metric,expected in (
+            ("enterprise_operations","operations","append",[],"net_sales","450"),
+            ("smartdesk_sla","incidents","merge",["id"],"response_breached",1),
+        ):
+            source=name+".csv";shutil.copy(EXAMPLES/source,self.input)
+            run=self.run_sample((EXAMPLES/(name+"_pipeline.json")).read_text(),source)
+            self.assertEqual(run.status_code,201,run.text)
+            ident=run.json()["run_id"]
+            pub=self.client.post("/api/publications",headers=HEADER,json={"run_id":ident,"target":target,"mode":mode,"keys":keys})
+            self.assertEqual(pub.status_code,201,pub.text)
+            data=self.client.get("/api/analytics/"+target,params={"run_id":ident})
+            self.assertEqual(data.status_code,200,data.text)
+            self.assertEqual(data.json()["metrics"][metric],expected)
+            self.assertEqual(data.json()["provenance"]["run_id"],ident)
+            self.assertEqual(data.headers["cache-control"],"no-store")
+        self.assertEqual({x["kind"] for x in self.client.get("/api/analytics").json()},{"operations","incidents"})
+        self.assertEqual(self.client.get("/api/analytics/operations",params={"run_id":"../private"}).status_code,422)
+
+    def test_analytics_tampering_and_unrelated_destination_are_refused(self):
+        source="enterprise_operations.csv";shutil.copy(EXAMPLES/source,self.input)
+        ident=self.run_sample((EXAMPLES/"enterprise_operations_pipeline.json").read_text(),source).json()["run_id"]
+        response=self.client.post("/api/publications",headers=HEADER,json={"run_id":ident,"target":"operations","mode":"append","keys":[]})
+        self.assertEqual(response.status_code,201,response.text)
+        with sqlite3.connect(self.workspace/"managed-publications.sqlite3") as db:
+            db.execute("UPDATE df_operations SET amount_cents='999' WHERE metric='net_sales'")
+        r=self.client.get("/api/analytics/operations")
+        self.assertEqual(r.status_code,400)
+        self.assertIn("differ from the verified",r.text)
+        outside=Path(self.temp.name)/"another.db"
+        with sqlite3.connect(outside) as db:db.execute("CREATE TABLE unrelated(x)")
+        (self.workspace/"managed-publications.sqlite3").unlink()
+        (self.workspace/"managed-publications.sqlite3").symlink_to(outside)
+        self.assertEqual(self.client.get("/api/analytics").status_code,400)
+
+
 if __name__=="__main__":
     unittest.main()

@@ -71,10 +71,15 @@ def render_html(result):
 <footer>Raw CSV outputs are machine-oriented. Spreadsheet applications may interpret formula-like cells. Use this offline summary for safe review. A failed quality gate is not approval to publish cleaned data.</footer></main></body></html>"""
 
 class Store:
-    def __init__(self,workspace):
+    def __init__(self,workspace,*,read_only=False):
         self.root=Path(workspace)
+        self.read_only=read_only
         self.runs=self.root/"runs"
         self.db=self.root/"history.sqlite3"
+        if read_only:
+            if not self.db.is_file() or not self.runs.is_dir():
+                raise DataError("Select the original workspace containing verified run artifacts.")
+            return
         self.runs.mkdir(parents=True,exist_ok=True)
         conn=self.connect()
         try:
@@ -89,7 +94,7 @@ class Store:
             conn.close()
 
     def connect(self):
-        conn=sqlite3.connect(self.db,timeout=10)
+        conn=sqlite3.connect(self.db.resolve().as_uri()+"?mode=ro",uri=True,timeout=10) if self.read_only else sqlite3.connect(self.db,timeout=10)
         conn.row_factory=sqlite3.Row
         return conn
 
@@ -117,6 +122,7 @@ class Store:
             conn.close()
 
     def save(self,pipeline:Pipeline,data:Dataset,result:Result,*,on_save=None):
+        if self.read_only:raise DataError("Read-only workspace.")
         ident=uuid.uuid4().hex
         created=datetime.now(timezone.utc).isoformat(timespec="milliseconds")
         destination=self.runs/ident

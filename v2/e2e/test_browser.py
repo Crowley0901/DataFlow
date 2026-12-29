@@ -218,3 +218,44 @@ class BrowserTests(unittest.TestCase):
         expect(page.locator("#gate")).to_have_text("Gate passed")
         expect(page.locator("#metrics")).to_contain_text("15")
         self.assertFalse(errors)
+
+    def test_07_operational_dashboard_and_mobile_layout(self):
+        page=self.browser.new_page(viewport={"width":1440,"height":1000})
+        self.addCleanup(page.close)
+        errors=[];page.on("pageerror",lambda exc:errors.append(str(exc)))
+        page.goto(self.url)
+        expect(page.locator("#source")).to_have_value("sales_dirty.csv")
+        headers={"X-DataFlow-Local":"1"}
+        examples=Path(__file__).resolve().parents[1]/"examples"
+        selections={}
+        for name,kind,target,mode,keys in (
+            ("enterprise_operations","operations","analytics_ops","append",[]),
+            ("smartdesk_sla","incidents","analytics_tickets","merge",["id"]),
+        ):
+            created=page.request.post(self.url+"/api/run",headers=headers,data={"definition":(examples/(name+"_pipeline.json")).read_text(),"source":name+".csv"})
+            self.assertEqual(created.status,201,created.text())
+            ident=created.json()["run_id"]
+            pub=page.request.post(self.url+"/api/publications",headers=headers,data={"run_id":ident,"target":target,"mode":mode,"keys":keys})
+            self.assertEqual(pub.status,201,pub.text())
+            selections[kind]=target+":"+ident
+        page.get_by_role("button",name="Refresh analytics").click()
+        for kind in selections:
+            expect(page.locator("#"+kind+"-publication")).to_be_enabled()
+            page.locator("#"+kind+"-publication").select_option(selections[kind])
+        page.get_by_role("button",name="Review operations").click()
+        page.get_by_role("button",name="Review incidents").click()
+        expect(page.locator("#operations-status")).to_contain_text("Verified snapshot")
+        expect(page.locator("#operations-results")).to_contain_text("4.50")
+        expect(page.locator("#operations-results")).to_contain_text("−4.50")
+        expect(page.locator("#incidents-status")).to_contain_text("Verified snapshot")
+        expect(page.locator("#incidents-results")).to_contain_text("Response breached")
+        expect(page.locator("#incidents-results .metric").filter(has_text="Response breached")).to_contain_text("1")
+        if os.environ.get("DF_SCREENSHOTS"):
+            out=Path(os.environ["DF_SCREENSHOTS"]);out.mkdir(parents=True,exist_ok=True)
+            page.locator("#analytics").screenshot(path=str(out/"operational-analytics.png"))
+        page.set_viewport_size({"width":390,"height":844})
+        self.assertLessEqual(page.evaluate("document.documentElement.scrollWidth"),390)
+        page.get_by_role("button",name="Refresh analytics").click()
+        expect(page.locator("#operations-results")).to_be_empty()
+        expect(page.locator("#incidents-results")).to_be_empty()
+        self.assertFalse(errors)

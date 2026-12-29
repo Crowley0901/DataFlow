@@ -11,6 +11,7 @@ from flow.engine import run
 from flow.source import load_source
 from flow.store import Store
 from flow.destination import publish,publication_history
+from flow.analytics import summarize
 
 EXAMPLES=Path(__file__).resolve().parents[1]/"examples"
 
@@ -84,3 +85,17 @@ class InteroperabilityTests(unittest.TestCase):
         with sqlite3.connect(self.destination) as db:
             self.assertEqual(db.execute("SELECT COUNT(*) FROM df_operations").fetchone()[0],15)
             self.assertEqual(db.execute("SELECT COUNT(*) FROM df_incidents").fetchone()[0],2)
+
+    def test_operational_dashboard_matches_both_producer_metrics(self):
+        one=self.process("enterprise_operations",self.operations)
+        two=self.process("smartdesk_sla",self.latest)
+        publish(self.store,one,self.destination,"operations")
+        publish(self.store,two,self.destination,"incidents",mode="merge",keys=["id"])
+        operations=summarize(self.destination,self.store,"operations")
+        incidents=summarize(self.destination,self.store,"incidents")
+        for key,source in (("gross_sales","sales_cents"),("returns","return_cents"),("net_sales","net_sales_cents")):
+            self.assertEqual(int(operations["metrics"][key]),self.report[source])
+        for key in ("total","active","response_breached","resolution_breached"):
+            self.assertEqual(incidents["metrics"][key],self.summary[key])
+        self.assertEqual(operations["provenance"]["run_id"],one)
+        self.assertEqual(incidents["provenance"]["run_id"],two)

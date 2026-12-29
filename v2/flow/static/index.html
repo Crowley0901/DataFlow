@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>DataFlow — Pipeline workbench</title><link rel="stylesheet" href="/static/style.css"></head>
 <body>
-<header><a href="/" class="brand"><span class="mark">D</span> DataFlow</a><span class="local">Local workspace</span></header>
+<header><a href="/" class="brand"><span class="mark">D</span> DataFlow</a><div class="header-links"><a href="#analytics" class="local">Operational analytics</a><span class="local workspace-label">Local workspace</span></div></header>
 <main>
 <div class="intro"><div><p class="eyebrow">DATA QUALITY</p><h1>Pipeline workbench</h1><p>Define reusable validation rules, run a dataset and review quality before publication.</p></div><span id="version" class="version"></span></div>
 <div class="layout">
@@ -38,6 +38,25 @@
 <label for="publish-history-target">Managed target</label><select id="publish-history-target"></select><div class="tablewrap"><table><thead><tr><th>UTC time</th><th>Run</th><th>Records</th><th>Inserted</th><th>Updated</th></tr></thead><tbody id="publish-history"></tbody></table></div>
 <button id="publish-older" class="secondary" disabled>Older publications</button>
 </section>
+<section id="analytics" class="panel" aria-labelledby="analytics-title">
+<div class="sectiontop"><div><h2 id="analytics-title">Operational analytics</h2><p>Inspect verified financial and SLA snapshots from managed publications.</p></div><button id="analytics-refresh" class="secondary" type="button">Refresh analytics</button></div>
+<p id="analytics-catalog-status" class="message" role="status"></p>
+<div class="analytics-grid">
+ <article class="analytics-card" aria-labelledby="operations-title">
+  <h3 id="operations-title">Sales &amp; operations</h3>
+  <label for="operations-publication">Operations publication</label><select id="operations-publication"></select>
+  <button type="button" class="secondary analytics-load" id="operations-load">Review operations</button>
+  <p id="operations-status" class="message" role="status"></p><div id="operations-results"></div>
+ </article>
+ <article class="analytics-card" aria-labelledby="incidents-title">
+  <h3 id="incidents-title">Incident &amp; SLA performance</h3>
+  <label for="incidents-publication">Incident publication</label><select id="incidents-publication"></select>
+  <button type="button" class="secondary analytics-load" id="incidents-load">Review incidents</button>
+  <p id="incidents-status" class="message" role="status"></p><div id="incidents-results"></div>
+ </article>
+</div>
+<p class="hint">Each card describes its selected export scope and time, not the whole organization. Amounts are decimal currency units; the source CSV has no currency code. Net sales are not profit.</p>
+</section>
 <section class="panel" aria-labelledby="scheduleTitle">
 <div class="sectiontop"><div><h2 id="scheduleTitle">Scheduled pipelines</h2><p>Save the current contract and selected source as an immutable schedule. Run due tasks manually here or via an external CLI timer.</p></div></div>
 <form id="schedule-form">
@@ -61,4 +80,4 @@
 <div id="builder-rules" class="builder-rows"></div>
 <h3>Quality gate</h3><div id="builder-gate"></div>
 </div><div class="builder-footer"><p id="builder-status" role="status" aria-live="polite" class="message"></p><button id="builder-apply" type="button" class="primary">Validate &amp; apply draft</button></div>
-</dialog></main><script src="/static/app.js" defer></script><script src="/static/builder.js" defer></script></body></html>
+</dialog></main><script src="/static/app.js" defer></script><script src="/static/builder.js" defer></script><script src="/static/analytics.js" defer></script></body></html>

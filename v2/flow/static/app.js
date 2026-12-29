@@ -134,6 +134,7 @@ async function publicationTargets(preferred=null){
   sel.replaceChildren(...rows.map(r=>new Option(r.target+" · "+r.mode,r.target)));
   if(rows.some(r=>r.target===prior))sel.value=prior;
   await publicationHistory();
+  document.dispatchEvent(new Event("dataflow-publications-changed"));
 }
 $("publish-run").addEventListener("change",loadPublicationSchema);
 $("publish-mode").addEventListener("change",publicationControls);

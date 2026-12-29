@@ -10,6 +10,7 @@ from .engine import run
 from .source import DataError,load_source
 from .store import Store
 from .destination import publish,publication_history
+from .analytics import catalog,summarize
 from .schedule import Scheduler,load_pipeline,timestamp
 
 def parser():
@@ -40,6 +41,10 @@ def parser():
     publications.add_argument("--target",required=True)
     publications.add_argument("--limit",type=int,default=50)
     publications.add_argument("--before",type=int)
+    analytics=sub.add_parser("analytics",help="Verify and summarize one published operational snapshot.")
+    analytics.add_argument("--destination",required=True)
+    analytics.add_argument("--target",help="Managed operational target. Omit to list compatible publications.")
+    analytics.add_argument("--run-id",help="Append publication run; omit to select the latest.")
     add=sub.add_parser("schedule-add",help="Register a named local interval schedule.")
     add.add_argument("name")
     add.add_argument("--pipeline",required=True)
@@ -87,6 +92,14 @@ def main(argv=None):
             return 0 if result.report["gate_passed"] else 3
         if args.command=="publication-history":
             emit(publication_history(args.destination,args.target,limit=args.limit,before=args.before))
+            return 0
+        if args.command=="analytics":
+            if not args.target:
+                if args.run_id:raise DataError("Select a target when specifying a run.")
+                emit(catalog(args.destination))
+                return 0
+            # Do not create a new workspace while issuing a read-only report.
+            emit(summarize(args.destination,Store(args.workspace,read_only=True),args.target,args.run_id))
             return 0
         store=Store(args.workspace)
         if args.command.startswith("schedule-") or args.command=="run-due":
