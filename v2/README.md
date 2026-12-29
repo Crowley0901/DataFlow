@@ -119,6 +119,8 @@ The example files can be regenerated with `python integration_tests/exports.py` 
 
 ## Verified operational analytics (alpha 9)
 
+![Verified operational dashboard, captured in Chromium with fictional records](docs/screenshots/operational-analytics.png)
+
 The browser workbench now includes **Operational analytics**, with independent financial and incident/SLA cards. Select a compatible managed publication and click **Review operations** or **Review incidents**. To try it with the fictional examples, load the two cross-project contracts, run each pipeline, and publish to separate targets in the local managed destination.
 
 The operations card reports gross sales, returns, net sales, expenses, purchase receipts and transaction counts, plus daily and payment-method breakdowns. It selects one branch and one reporting-period publication, not all historical rows in the target. The three report grains reconcile but are not added together. Amounts are exact signed integer cents in the JSON output and formatted as decimal currency units by the UI; the source exports do not specify a currency. Net sales are not profit.
@@ -297,6 +299,8 @@ Replace `OCCURRENCE_UTC` with the `due` value shown in schedule history. The exe
 | 3 | Pipeline completed but quality gate failed |
 
 ## Verification and roadmap
+
+[Alpha.9 GitHub Actions](https://github.com/Crowley0901/DataFlow/actions/runs/52568644422) passed **116 distinct checks**: 82 engine, 23 workbench/API, seven Chromium workflows and four producer-backed integration tests. The operational panel reconciles exact published values, source metrics and lineage; the Chromium suite also verifies its responsive layout.
 
 [Alpha.8 GitHub Actions](https://github.com/Crowley0901/DataFlow/actions/runs/52559490000) passed **99 distinct checks**: 69 engine, 21 workbench/API, six Chromium workflows and three producer-backed integration tests. The interoperability job exercises real authenticated exports from the pinned repositories, exact source schemas, financial and SLA reconciliation, and separate managed publication targets.
 
